@@ -382,7 +382,7 @@ CareShield AI follows security-conscious implementation practices.
   Sathyabama Institute of Science and Technology
 </p>
 
-**Project:** Dr-Scribble — CareShield AI
+**Project:** Dr-Scribble
 
 **Category:** AI-Powered Healthcare & Personal Safety
 
