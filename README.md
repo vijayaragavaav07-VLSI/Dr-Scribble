@@ -1,251 +1,422 @@
-# 🩺 Dr-Scribble
+# Dr-Scribble — CareShield AI
+### AI-Powered Healthcare Assistance and Personal Safety Application
 
-<p align="center">
-  <img src="https://img.shields.io/badge/KAIR%C5%8CS-2027-7C3AED?style=for-the-badge&logo=google-scholar&logoColor=white" />
-  <img src="https://img.shields.io/badge/Platform-Android-00C896?style=for-the-badge&logo=android&logoColor=white" />
-  <img src="https://img.shields.io/badge/AI-Google%20Gemini-4285F4?style=for-the-badge&logo=google&logoColor=white" />
-  <img src="https://img.shields.io/badge/Backend-Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" />
-</p>
+**CareShield AI** (`com.mediscan.ai`) is an Android-first healthcare and personal safety application developed using React Native, Expo, TypeScript, Kotlin, Supabase, and Google Gemini AI.
 
-<p align="center">
-  <img src="YOUR_GITHUB_BANNER_IMAGE_URL" alt="Dr-Scribble CareShield AI — Premium AI Healthcare and Personal Safety" width="100%" />
-</p>
+The project is designed to help people understand their medical prescriptions, manage their family's healthcare information, maintain medicine schedules, monitor device overheating, and access discreet emergency assistance through a single mobile application.
 
-<h2 align="center">Smarter Healthcare. Safer Living. 💙</h2>
-
-<p align="center">
-  An intelligent AI-powered healthcare and personal safety application that transforms prescription understanding, family health management, medication reminders, device monitoring, and emergency assistance into one unified Android experience.
-</p>
-
-<p align="center">
-  <b>Prepared for KAIRŌS 2027</b><br/>
-  Sathyabama Institute of Science and Technology
-</p>
+**Prepared for KAIRŌS 2027 — Sathyabama Institute of Science and Technology**
 
 ---
 
-## ✦ Overview
+# 1. Introduction
 
-**Dr-Scribble** is an Android-first healthcare and personal safety platform built using React Native, Expo, Kotlin, Supabase, and Google Gemini AI.
+Healthcare information is often difficult for ordinary people to understand. Medical prescriptions may contain unfamiliar medicine names, dosage instructions, and abbreviations. Managing medicines for multiple family members can become confusing, especially when several medications must be taken at different times.
 
-Designed to bridge the gap between healthcare accessibility and intelligent mobile technology, Dr-Scribble provides users with an integrated platform to understand prescriptions, organize family medical information, maintain medicine schedules, monitor device thermal conditions, and access discreet emergency safety features.
+At the same time, people may need a reliable way to organize their healthcare information, receive medicine reminders, monitor their mobile device's thermal condition, and request emergency assistance discreetly.
 
-The application combines modern AI capabilities with native Android functionality to deliver a personalized, secure, and user-friendly healthcare experience.
+Dr-Scribble — CareShield AI is developed to address these challenges by combining Artificial Intelligence, mobile application development, and native Android capabilities.
 
----
+The application provides a unified platform for:
 
-## ✨ Core Features
+- AI-powered prescription scanning and medicine explanation.
+- Family health profile management.
+- Personalized medicine reminders.
+- Device temperature and thermal monitoring.
+- Discreet Hidden SOS emergency assistance.
 
-<table>
-<tr>
-<td width="50%" valign="top">
+The main objective is to make healthcare information easier to understand, medicine management more organized, and personal safety more accessible.
 
-### 💊 AI Prescription Scanner
+# 2. Problem Statement
 
-Transform handwritten or printed prescriptions into structured medicine information.
+The project addresses the following real-world problems:
 
-- Multi-page camera and gallery scanning
-- Image crop, rotate, and enhancement
-- Grayscale and B&W filters
-- Multi-page PDF export
-- Gemini Vision prescription extraction
-- Local OCR fallback
-- Structured medicine details
-- English and Tamil explanations
-- Text-to-Speech medicine guidance
-- Global Floating AI Medicine Chatbox
+### 2.1 Difficulty in Understanding Medical Prescriptions
 
-</td>
-<td width="50%" valign="top">
+Patients may struggle to understand handwritten or printed prescriptions, unfamiliar medicine names, dosage instructions, and medication schedules.
 
-### 👨‍👩‍👧‍👦 Family Health Management
+### 2.2 Lack of Organized Family Healthcare Management
 
-A centralized health management experience for multiple family members.
+Families may need to manage different medical records and medicine schedules for parents, children, grandparents, and other members. Keeping this information organized can be difficult.
 
-- Multiple patient profiles
-- Self, Father, Mother, Child, Grandfather, Grandmother, and Custom relationships
-- Patient-specific medicine information
-- Chronological medicine history
-- Non-overwriting historical records
-- Family health dashboard
-- User-scoped local persistence
+### 2.3 Missing Medicine Schedules
 
-</td>
-</tr>
+Patients may forget to take their medicines at the prescribed time. This can affect medication adherence and treatment routines.
 
-<tr>
-<td width="50%" valign="top">
+### 2.4 Lack of Device Thermal Awareness
 
-### ⏰ Smart Medicine Reminders
+Smartphones can become hot during prolonged usage, charging, or intensive processing. Users may not understand the available thermal status information or recognize overheating conditions.
 
-Intelligent medication scheduling powered by native Android services.
+### 2.5 Emergency Situations Requiring Discreet Assistance
 
-- Patient-specific medicine reminders
-- Android AlarmManager scheduling
-- Taken, Skip, and Snooze notification actions
-- Medication adherence tracking
-- Boot recovery
-- Timezone change recovery
-- Individual notification channels
-- Independent reminder ringtones
+During situations involving personal safety, users may not be able to openly access an emergency assistance feature. A discreetly accessible SOS mechanism can provide an additional way to initiate assistance.
 
-</td>
-<td width="50%" valign="top">
+# 3. Project Objectives
 
-### 🌡️ Thermal & Overheating Monitor
+The primary objectives of Dr-Scribble — CareShield AI are:
 
-Monitor available device thermal information using Android APIs.
+1. To develop an AI-powered prescription scanner that extracts medicine information from prescription images.
+2. To provide understandable medicine explanations in English and Tamil.
+3. To organize healthcare information for multiple family members.
+4. To implement patient-specific medicine reminders using native Android scheduling.
+5. To monitor available Android thermal status and battery temperature information.
+6. To implement a discreet emergency SOS system with passcode protection.
+7. To integrate AI securely through backend services.
+8. To combine cross-platform mobile development with native Android functionality.
+9. To improve healthcare awareness, medication organization, and personal safety.
 
-- Android PowerManager Thermal API
-- Battery temperature monitoring when available
-- Thermal status monitoring
-- Configurable thermal warnings
-- Event-driven overheating alerts
+# 4. Who Can Use CareShield AI?
 
-Thermal states include:
+CareShield AI is designed for individuals and families who need assistance organizing healthcare information and personal safety features.
 
-`None` · `Light` · `Moderate` · `Severe` · `Critical` · `Emergency` · `Shutdown`
-
-</td>
-</tr>
-
-<tr>
-<td width="50%" valign="top">
-
-### 🆘 Discreet Hidden SOS
-
-A privacy-focused emergency assistance system.
-
-- Hidden Settings gesture activation
-- PBKDF2-SHA256 passcode security
-- Safe Test Mode enabled by default
-- One-second hold activation
-- Fire, Robbery, Medical, Unsafe, and Unknown categories
-- Independent Shake Detection
-- Experimental Fall Detection
-- 10-second cancellation countdown
-- Native Android SmsManager
-- SMS_SENT and SMS_DELIVERED tracking
-- Local SOS History
-
-</td>
-<td width="50%" valign="top">
-
-### 🔐 Security & Privacy
-
-Designed with secure backend processing and protected user information.
-
-- Supabase Authentication
-- JWT-authenticated AI Edge Functions
-- Per-user rate limiting
-- Secure Gemini API key storage
-- PBKDF2-SHA256 passcode hashing
-- User-scoped local storage
-- Protected backend secrets
-- Safe real-SMS activation controls
-
-</td>
-</tr>
-</table>
-
----
-
-## 🧠 AI Intelligence
-
-CareShield AI integrates Google Gemini to provide intelligent prescription analysis and medicine guidance.
-
-| Capability | Description |
+| Intended User | How the Application Helps |
 |---|---|
-| Prescription Extraction | Extracts structured medicine information from prescription images |
-| Medicine Guide | Explains medicine purpose and usage in understandable language |
-| Dosage Guidance | Presents prescribed dosage information when successfully extracted |
-| Schedule Understanding | Organizes available medicine timing information |
-| Tamil Explanation | Provides medicine explanations in Tamil |
-| Voice Assistance | Reads medicine information through Text-to-Speech |
-| AI Medicine Chat | Supports interactive medicine-related queries |
-| OCR Fallback | Provides local OCR when AI extraction is unavailable |
+| Patients | Understand prescription information and manage medicine reminders |
+| Parents | Organize medicine information for family members |
+| Caregivers | Maintain patient-specific healthcare records and schedules |
+| Elderly Individuals | Access medicine reminders and easier-to-understand explanations |
+| General Smartphone Users | Monitor device thermal conditions |
+| Individuals Concerned About Safety | Access discreet SOS assistance |
 
-> ⚠️ AI-generated medical information may contain errors. Always confirm medicine dosage, timing, and treatment decisions with a qualified healthcare professional.
+The application is intended as a healthcare assistance tool. It does not replace doctors, pharmacists, medical diagnosis, or professional emergency services.
 
----
+# 5. Main Features and Detailed Explanation
 
-## 🏗️ System Architecture
+## 5.1 AI Prescription Scanner & Medicine Guide
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Frontend-React%20Native%20%2B%20Expo-61DAFB?style=flat-square&logo=react&logoColor=black" />
-  <img src="https://img.shields.io/badge/Backend-Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white" />
-  <img src="https://img.shields.io/badge/AI-Google%20Gemini-4285F4?style=flat-square&logo=google&logoColor=white" />
-  <img src="https://img.shields.io/badge/Native-Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white" />
-</p>
+The AI Prescription Scanner is one of the primary features of CareShield AI.
+
+It allows users to capture or select prescription images and convert the information into a structured, understandable format.
+
+### How It Works
+
+1. The user captures a prescription using the camera or selects images from the gallery.
+2. The user can edit the prescription images using crop, rotate, enhancement, grayscale, or black-and-white filters.
+3. Multiple prescription pages can be processed together.
+4. The prescription image is sent securely to the Supabase Edge Function.
+5. Google Gemini Vision analyzes the prescription and extracts available medicine information.
+6. The extracted information is presented in a structured format.
+7. If AI extraction is unavailable, the application can use local OCR as a fallback.
+8. The user can review the medicine information and access the Medicine Guide.
+
+### Medicine Information
+
+The Medicine Guide is designed to explain:
+
+- Medicine name.
+- Available dosage information.
+- What the medicine is generally used for.
+- Why it may be prescribed.
+- How the medicine is intended to be taken, based on the available prescription information.
+- Morning, afternoon, evening, and night timing information where applicable.
+- Important precautions and warnings.
+- English and Tamil explanations.
+
+The application also includes Text-to-Speech functionality to read medicine information aloud.
+
+### Global Floating AI Medicine Chatbox
+
+The Floating AI Medicine Chatbox allows users to ask medicine-related questions through an interactive AI interface.
+
+The chat functionality is powered by the `medicine-guide` Supabase Edge Function.
+
+### Additional Capabilities
+
+- Multi-page prescription scanning.
+- Image enhancement and editing.
+- Multi-page PDF export.
+- Structured medicine details.
+- Local OCR fallback.
+- AI-powered medicine guidance.
+
+**Purpose:** To reduce the difficulty of understanding prescriptions and make medicine information more accessible.
+
+## 5.2 Family Health Management
+
+The Family Health feature provides a centralized way to organize healthcare information for multiple family members.
+
+Users can create and manage individual patient profiles.
+
+### Supported Relationships
+
+- Self
+- Father
+- Mother
+- Child
+- Grandfather
+- Grandmother
+- Custom
+
+### Main Capabilities
+
+- Add patient profiles.
+- Edit patient profiles.
+- View patient information.
+- Delete patient profiles.
+- Maintain patient-specific medicine information.
+- View chronological medicine history.
+- Organize information separately for each patient.
+- Display aggregated information through the family health dashboard.
+
+### Medicine History Timeline
+
+The application maintains a chronological medicine history for each patient.
+
+Previous records are preserved instead of being overwritten by newer entries.
+
+This allows users to review historical medicine information and maintain a more organized healthcare record.
+
+### Purpose
+
+To simplify the management of healthcare information for individuals responsible for their own health or the health of their family members.
+
+## 5.3 Smart Medicine Reminder System
+
+The Smart Medicine Reminder feature helps users maintain their medicine schedules.
+
+The system uses native Android `AlarmManager` functionality to schedule patient-specific reminders.
+
+### How It Works
+
+1. A medicine reminder is configured for a specific patient.
+2. The user specifies the medicine schedule.
+3. The native Android reminder scheduler creates the required alarm.
+4. Android displays a notification when the scheduled time arrives.
+5. The user can interact with the notification.
+6. The reminder action is recorded for adherence tracking.
+
+### Notification Actions
+
+| Action | Description |
+|---|---|
+| Taken | Records that the user marked the medicine as taken |
+| Skip | Records that the user skipped the reminder |
+| Snooze | Delays the reminder for later |
+
+### Additional Features
+
+- Patient-specific reminders.
+- Medication adherence tracking.
+- Individual notification channels.
+- Independent reminder ringtones.
+- Recovery after device reboot.
+- Timezone change recovery.
+
+### Purpose
+
+To help users organize their medicine schedules and reduce the likelihood of forgetting scheduled medication.
+
+## 5.4 Device Thermal & Overheating Monitor
+
+The Device Thermal Monitor uses available native Android APIs to display information about the smartphone's thermal condition.
+
+### Android Thermal Status
+
+The application monitors thermal status using Android's `PowerManager` thermal API on supported devices.
+
+The available thermal status levels include:
+
+| Thermal Status | Meaning |
+|---|---|
+| None | No thermal warning condition |
+| Light | Low thermal stress |
+| Moderate | Moderate thermal stress |
+| Severe | High thermal stress |
+| Critical | Critical thermal condition |
+| Emergency | Emergency thermal condition |
+| Shutdown | Device shutdown thermal condition |
+
+### Battery Temperature
+
+The application also uses `BatteryManager.EXTRA_TEMPERATURE` when the device exposes this information.
+
+### Additional Capabilities
+
+- Thermal status monitoring.
+- Battery temperature display where available.
+- Configurable thermal warning thresholds.
+- Event-driven thermal warnings.
+
+### Purpose
+
+To help users understand their device's available thermal information and become aware of overheating conditions.
+
+The feature depends on the information exposed by the Android device and does not guarantee access to an actual CPU or internal component temperature.
+
+## 5.5 Discreet Hidden SOS Safety System
+
+The Hidden SOS feature is designed to provide an additional personal safety mechanism.
+
+Unlike a conventional visible emergency button, this system is accessible through a user-configured Settings gesture and a protected passcode.
+
+### Security and Activation
+
+- Hidden access through a configured Settings gesture.
+- PBKDF2-SHA256 passcode protection.
+- Unique per-user salts.
+- Safe Test Mode enabled by default.
+- One-second hold activation.
+- Ten-second cancellation countdown.
+
+### Emergency Categories
+
+The system supports the following emergency categories:
+
+- Fire
+- Robbery
+- Medical
+- Unsafe
+- Unknown
+
+### Emergency Detection
+
+The application includes:
+
+- Independent Shake Detection.
+- Experimental Fall Detection.
+
+### Native SMS Functionality
+
+The application integrates native Android `SmsManager` to send SOS messages when real SMS mode is enabled and the required permission is granted.
+
+The application implements SMS_SENT and SMS_DELIVERED callback tracking.
+
+### SMS Status Tracking
+
+| Status | Meaning |
+|---|---|
+| Pending | SMS operation is pending |
+| Sent | SMS was successfully handed off by the device's SMS system |
+| Delivered | Delivery confirmation was received where supported |
+| Failed | SMS sending or delivery operation failed |
+| Delivery Unknown | Delivery confirmation is unavailable |
+
+### SOS History
+
+The application maintains a local SOS History to help users review previous emergency events.
+
+### Safety Controls
+
+Real SOS SMS functionality is gated behind:
+
+- Safe Test Mode disabled.
+- Auto SMS enabled.
+- Explicit Android SEND_SMS runtime permission.
+
+**Purpose:** To provide discreet access to additional emergency assistance functionality while maintaining user-controlled safety settings.
+
+# 6. System Architecture
+
+CareShield AI combines a React Native mobile application, native Android modules, Supabase backend services, and Google Gemini AI.
 
 ```mermaid
 flowchart TD
-    A["📱 CareShield AI Android App"]
+    A["Dr-Scribble / CareShield AI"]
 
-    A --> B["💊 AI Prescription Scanner"]
-    A --> C["👨‍👩‍👧‍👦 Family Health"]
-    A --> D["⏰ Medicine Reminders"]
-    A --> E["🌡️ Thermal Monitor"]
-    A --> F["🆘 Hidden SOS"]
+    A --> B["React Native + Expo Frontend"]
 
-    B --> G["Supabase Edge Functions"]
-    G --> H["Google Gemini AI"]
+    B --> C["AI Prescription Scanner"]
+    B --> D["Family Health Management"]
+    B --> E["Medicine Reminders"]
+    B --> F["Thermal Monitor"]
+    B --> G["Hidden SOS"]
 
-    C --> I["AsyncStorage"]
-    D --> J["Android AlarmManager"]
-    E --> K["Android PowerManager"]
-    F --> L["Native Kotlin Sensors & SmsManager"]
+    C --> H["Supabase Edge Functions"]
+    H --> I["Google Gemini Vision"]
+    H --> J["Google Gemini Medicine Guide"]
 
-    G --> M["Prescription Extraction"]
-    G --> N["Medicine Guide & AI Chat"]
+    D --> K["AsyncStorage"]
 
-    H --> O["Intelligent Medicine Assistance"]
+    E --> L["Native Kotlin AlarmManager"]
+
+    F --> M["Android PowerManager"]
+    F --> N["Android BatteryManager"]
+
+    G --> O["PBKDF2-SHA256"]
+    G --> P["SensorManager"]
+    G --> Q["Android SmsManager"]
+
+    H --> R["Authenticated Backend Processing"]
 ```
 
----
+## Architecture Explanation
 
-## ⚙️ Technology Stack
+### Frontend
 
-<p align="center">
-  <img src="https://skillicons.dev/icons?i=react,ts,expo,kotlin,android,supabase,postgres,google&theme=dark" />
-</p>
+The frontend is developed using React Native, Expo, Expo Router, and TypeScript.
 
-### Mobile Development
+It provides the application interface, user navigation, prescription scanning screens, family health screens, reminders, thermal monitoring, and SOS functionality.
 
-| Technology | Version / Usage |
+### Backend
+
+Supabase is used for authentication and server-side AI processing.
+
+The application uses Supabase Edge Functions to communicate securely with Google Gemini.
+
+### Artificial Intelligence
+
+Google Gemini is used for prescription extraction and medicine guidance.
+
+AI requests are processed through authenticated backend functions rather than exposing the Gemini API key in the mobile application.
+
+### Native Android Layer
+
+Kotlin modules provide functionality that requires native Android APIs, including:
+
+- SMS functionality.
+- Medicine reminder scheduling.
+- Thermal monitoring.
+- Shake and fall detection.
+- Foreground services.
+
+### Local Persistence
+
+AsyncStorage is used for user-scoped application data.
+
+Android SharedPreferences is used for native service and alarm state.
+
+# 7. Technology Stack
+
+## Mobile Application
+
+| Technology | Version |
 |---|---|
 | React Native | 0.88.2 |
 | Expo | ~58.1.5 |
 | Expo Router | ~58.1.2 |
-| TypeScript | Application development |
-| Kotlin | Native Android modules |
+| TypeScript | Type-safe application development |
 
-### Backend & AI
+## Native Android
 
-| Technology | Usage |
+| Technology | Purpose |
 |---|---|
-| Supabase Auth | Authentication and JWT |
-| Supabase Edge Functions | Secure AI backend |
-| Deno | Edge Function runtime |
-| PostgreSQL | Backend database |
-| Google Gemini | AI prescription extraction and medicine guide |
-| Gemini API | Secure server-side AI processing |
-
-### Native Android
-
-| API / Component | Usage |
-|---|---|
+| Kotlin | Native Android module development |
 | AlarmManager | Medicine reminder scheduling |
-| PowerManager | Thermal monitoring |
-| BatteryManager | Battery temperature |
+| PowerManager | Thermal status monitoring |
+| BatteryManager | Battery temperature information |
 | SensorManager | Shake and fall detection |
-| SmsManager | Emergency SMS |
+| SmsManager | SOS SMS functionality |
 | ForegroundService | Native background service |
 | SharedPreferences | Native persistence |
 
----
+## Backend and AI
 
-## 📂 Project Structure
+| Technology | Purpose |
+|---|---|
+| Supabase Auth | User authentication |
+| Supabase Edge Functions | Secure backend processing |
+| Deno | Edge Function runtime |
+| PostgreSQL | Supabase database |
+| Google Gemini | AI prescription and medicine assistance |
+| Gemini API | Server-side AI processing |
+
+## Local Storage
+
+- AsyncStorage.
+- User-scoped JSON persistence.
+- Android SharedPreferences.
+
+# 8. Project Structure
 
 ```text
 Dr-Scribble/
@@ -267,27 +438,23 @@ Dr-Scribble/
 │   │   └── PatientRemindersSection
 │   │
 │   ├── ai/
-│   │   ├── Gemini prescription client
-│   │   ├── Medicine Guide client
+│   │   ├── Prescription AI Client
+│   │   ├── Medicine Guide Client
 │   │   └── Local OCR
 │   │
 │   ├── family/
-│   │   ├── Patient store
-│   │   ├── Reminder store
-│   │   └── Dashboard aggregation
+│   │   ├── Family Patient Store
+│   │   ├── Reminder Store
+│   │   └── Dashboard Aggregation
 │   │
 │   └── sos/
-│       ├── SOS state and store
-│       ├── PBKDF2 security
-│       └── Native SOS bridge
+│       ├── SOS State and Store
+│       ├── PBKDF2 Security
+│       └── Native SOS Bridge
 │
 ├── modules/
 │   └── native-sos/
-│       ├── Kotlin foreground service
-│       ├── Shake and fall detection
-│       ├── SmsManager integration
-│       ├── MedicineReminderScheduler
-│       └── ThermalMonitorHelper
+│       └── Android Kotlin Module
 │
 ├── supabase/
 │   └── functions/
@@ -307,162 +474,185 @@ Dr-Scribble/
 └── README.md
 ```
 
----
+# 9. Installation and Setup
 
-## 🚀 Getting Started
+## Prerequisites
 
-### Prerequisites
+The following tools are required for local development:
 
-- Node.js
-- npm
-- Android Studio
-- Android SDK
-- Java Development Kit compatible with the project
-- Supabase account
-- Google Gemini API access
+- Node.js.
+- npm.
+- Android Studio.
+- Android SDK.
+- Java Development Kit compatible with the Android Gradle project.
+- Supabase account.
+- Google Gemini API access.
 
-### 1. Clone the Repository
+## Step 1 — Clone the Repository
 
 ```bash
 git clone <YOUR_GITHUB_REPOSITORY_URL>
 cd Dr-Scribble
 ```
 
-### 2. Install Dependencies
+## Step 2 — Install Dependencies
 
 ```bash
 npm install
 ```
 
-### 3. Configure Environment Variables
+## Step 3 — Configure Environment Variables
 
-Create a local environment file:
+Create a local environment file.
 
-**Windows**
+### Windows
 
 ```powershell
 copy .env.example .env
 ```
 
-**Linux / macOS**
+### Linux / macOS
 
 ```bash
 cp .env.example .env
 ```
 
-Configure:
+Configure the required environment variables:
 
 ```env
 EXPO_PUBLIC_SUPABASE_URL=your_supabase_project_url
 EXPO_PUBLIC_SUPABASE_ANON_KEY=your_supabase_publishable_or_anon_key
 ```
 
-> Never expose Supabase service_role keys or GEMINI_API_KEY in frontend code.
+The Supabase project must have the required Edge Functions and authentication configuration.
 
-### 4. Typecheck
+The Gemini API key must be configured securely in Supabase Edge Function Secrets.
+
+## Step 4 — Typecheck
 
 ```bash
 npx @expo/agent-cli typecheck
 ```
 
-### 5. Lint
+## Step 5 — Lint
 
 ```bash
 npx @expo/agent-cli lint
 ```
 
-### 6. Start Development
+## Step 6 — Start Development
 
 ```bash
 npx expo start
 ```
 
-### 7. Build Android Release APK
+## Step 7 — Build Android Release APK
 
-Ensure release signing properties are securely configured.
+Configure the required release signing properties securely in the user's Gradle properties.
 
 ```powershell
 cd android
 .\gradlew.bat assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
 ```
 
----
+# 10. Security and Privacy
 
-## 🔒 Security Architecture
+Security is an important consideration in CareShield AI because the application processes healthcare-related information and personal safety data.
 
-CareShield AI follows security-conscious development practices.
+The application follows these security practices:
 
 - Gemini API keys are stored exclusively in Supabase Edge Function Secrets.
-- AI Edge Functions validate user Bearer JWTs through Supabase Auth.
+- Supabase authentication uses user Bearer JWTs.
+- AI Edge Functions validate authenticated users.
 - Per-user rate limits are enforced by the backend.
 - SOS passcodes use PBKDF2-SHA256 with unique salts.
-- Real SOS SMS requires Safe Test Mode to be disabled, Auto SMS to be enabled, and explicit Android runtime permission.
-- User-scoped data is maintained in local storage.
-- `.env` files and release keystores are excluded from Git.
-- Service-role credentials are never embedded in frontend or Kotlin source code.
+- Real SOS SMS requires explicit user-controlled safety settings and Android permission.
+- Local application data uses user-scoped persistence.
+- `.env` files are excluded from version control.
+- Release keystores are excluded from version control.
+- Service-role credentials are never embedded in frontend or native Kotlin code.
 
----
+# 11. Expected Benefits
 
-## 🎯 Project Vision
+CareShield AI provides the following benefits:
 
-Our vision is to make healthcare assistance more accessible, intelligent, and safety-oriented through mobile technology.
+### Healthcare Accessibility
 
-CareShield AI aims to:
+Makes prescription information easier to understand through AI-generated explanations.
 
-- Simplify prescription understanding.
-- Improve medication awareness.
-- Support family healthcare organization.
-- Encourage medication adherence.
-- Increase awareness of device overheating.
-- Provide discreet emergency assistance.
-- Integrate AI with native Android capabilities.
+### Family Healthcare Organization
 
----
+Allows healthcare information and medicine schedules to be organized by individual family members.
 
-## 🔮 Future Scope
+### Medication Adherence
 
-- Enhanced medicine interaction awareness.
-- Advanced family health analytics.
+Provides scheduled reminders and user-interaction tracking to help maintain medicine routines.
+
+### Device Awareness
+
+Helps users understand the thermal status information available from their Android devices.
+
+### Personal Safety
+
+Provides discreet access to an emergency assistance system with user-controlled activation and SMS tracking.
+
+### Technology Integration
+
+Demonstrates the integration of AI, mobile development, backend security, and native Android APIs within one application.
+
+# 12. Future Scope
+
+Potential future enhancements include:
+
 - Improved prescription handwriting recognition.
-- Expanded multilingual support.
-- Smarter health reminder workflows.
-- Wearable health monitoring integration.
-- Enhanced emergency safety features.
+- Expanded medicine reference information.
+- More advanced medicine interaction awareness.
+- Enhanced family health analytics.
+- Additional multilingual support.
+- Expanded wearable device integrations.
+- Improved emergency assistance workflows.
+- Additional healthcare data visualization capabilities.
+
+Future enhancements will be developed while preserving the existing application functionality and security practices.
+
+# 13. Project Information
+
+| Field | Details |
+|---|---|
+| Project Name | Dr-Scribble |
+| Application Name | CareShield AI |
+| Android Package | `com.mediscan.ai` |
+| Project Domain | AI Healthcare & Personal Safety |
+| Platform | Android |
+| Mobile Framework | React Native / Expo |
+| Programming Languages | TypeScript, Kotlin |
+| AI Technology | Google Gemini |
+| Backend | Supabase |
+| Event | KAIRŌS 2027 |
+| Institution | Sathyabama Institute of Science and Technology |
+
+# 14. Medical Disclaimer
+
+CareShield AI is designed for healthcare assistance and educational purposes only.
+
+The application does not replace professional medical advice, diagnosis, or treatment.
+
+AI-generated prescription extraction and medicine explanations may contain errors or incomplete information.
+
+Users must verify medicine names, dosage, timing, precautions, and treatment decisions with a qualified healthcare professional.
+
+The Hidden SOS system is an additional safety mechanism and does not guarantee emergency response or SMS delivery.
 
 ---
 
-## 🏆 KAIRŌS 2027
-
 <p align="center">
-  <img src="https://img.shields.io/badge/KAIR%C5%8CS-2027-8B5CF6?style=for-the-badge" />
-</p>
 
-<p align="center">
-  <b>Dr-Scribble — CareShield AI</b><br/>
-  AI-Powered Healthcare & Personal Safety
-</p>
+### Dr-Scribble — CareShield AI
 
-<p align="center">
-  Prepared for<br/>
-  <b>Sathyabama Institute of Science and Technology</b>
-</p>
+**Smarter Healthcare. Safer Living.**
 
----
+*Powered by Artificial Intelligence. Built for Healthcare Accessibility and Personal Safety.*
 
-## ⚠️ Medical Disclaimer
+Prepared for **KAIRŌS 2027 — Sathyabama Institute of Science and Technology**
 
- is intended for healthcare assistance and educational purposes only.
-
-It does not replace professional medical advice, diagnosis, or treatment. AI-generated medicine information may be inaccurate or incomplete. Users should consult qualified healthcare professionals before making medication or treatment decisions.
-
----
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Designed%20for-Health%20%26%20Safety-00C8FF?style=for-the-badge" />
-</p>
-
-<h3 align="center">💙 Dr-Scribble — Smarter Healthcare. Safer Living.</h3>
-
-<p align="center">
-  <i>Powered by AI. Built for people. Designed for a healthier tomorrow.</i>
 </p>
