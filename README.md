@@ -1,4 +1,4 @@
-# CareShield AI
+# Dr-Scribble
 
 **CareShield AI** (`com.mediscan.ai`) is an Android-first mobile healthcare and personal safety application built with **Expo / React Native (TypeScript)**, **Native Android (Kotlin)**, **Supabase**, and **Google Gemini AI**.
 
