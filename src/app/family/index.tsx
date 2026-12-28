@@ -106,6 +106,9 @@ export default function FamilyHealthScreen() {
     ]
   );
 
+  const [activityModalOpen, setActivityModalOpen] = useState(false);
+  const [todayExpanded, setTodayExpanded] = useState(false);
+
   const recentActivity = useMemo(
     () =>
       buildFamilyActivityTimeline(
@@ -113,10 +116,21 @@ export default function FamilyHealthScreen() {
         defaultPatient.id,
         documents,
         medicineHistory,
-        adherenceLogs
+        adherenceLogs,
+        20
       ),
     [patients, defaultPatient.id, documents, medicineHistory, adherenceLogs]
   );
+
+  const visibleRecentActivity = useMemo(
+    () => recentActivity.slice(0, 4),
+    [recentActivity]
+  );
+
+  const adherencePercent =
+    dailySummary.total > 0
+      ? Math.round((dailySummary.taken / dailySummary.total) * 100)
+      : null;
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<PatientProfile | null>(null);
@@ -256,29 +270,30 @@ export default function FamilyHealthScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn}>
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityLabel="Go back"
+          style={styles.iconBtn}>
           <Ionicons name="arrow-back" size={22} color={colors.text} />
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={[Typography.h2, { color: colors.text }]}>Family Health</Text>
           <Text style={[Typography.small, { color: colors.textSecondary }]}>
-            Separate patient profiles, prescriptions & medicine timelines
+            Manage your family&apos;s care
           </Text>
         </View>
         <Pressable
           onPress={() => openEditor()}
-          accessibilityLabel="Add family member"
-          style={[styles.addBtn, { backgroundColor: colors.primary }]}>
-          <Ionicons name="add" size={22} color="#FFFFFF" />
+          accessibilityLabel="Add Family Member"
+          style={[styles.addMemberBtn, { backgroundColor: colors.primary }]}>
+          <Ionicons name="person-add-outline" size={16} color="#FFFFFF" />
+          <Text style={styles.addMemberBtnText}>Add</Text>
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <DisclaimerBanner
-          tone="info"
-          text="Each family member's prescriptions and medicine timeline are stored separately on your device."
-        />
-
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}>
         {familyError && (
           <DisclaimerBanner tone="warning" text={familyError} />
         )}
@@ -292,187 +307,133 @@ export default function FamilyHealthScreen() {
           </Card>
         ) : (
           <>
-            {/* Daily Adherence Overview */}
-            <Card style={{ gap: Spacing.sm }}>
+            {/* Compact Today's Adherence Summary */}
+            <Card style={styles.compactSummaryCard}>
               <View style={styles.sectionHeaderRow}>
-                <Text style={[Typography.h3, { color: colors.text }]}>
-                  Today&apos;s Family Adherence
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Ionicons name="pulse-outline" size={18} color={colors.primary} />
+                  <Text style={[Typography.bodyMedium, { color: colors.text, fontWeight: '700' }]}>
+                    Today&apos;s Adherence
+                  </Text>
+                </View>
                 <Badge
                   label={
-                    dailySummary.total > 0
-                      ? `${dailySummary.taken}/${dailySummary.total} Taken`
+                    adherencePercent !== null
+                      ? `${adherencePercent}% (${dailySummary.taken}/${dailySummary.total})`
                       : 'No doses today'
                   }
                   tone={
-                    dailySummary.total > 0 &&
-                    dailySummary.taken === dailySummary.total
+                    adherencePercent === 100
                       ? 'success'
-                      : 'primary'
+                      : adherencePercent !== null
+                        ? 'primary'
+                        : 'neutral'
                   }
                 />
               </View>
-              <View style={styles.summaryGrid}>
+
+              <View style={styles.compactStatRow}>
                 {[
                   { label: 'Taken', value: dailySummary.taken, color: '#16A34A' },
-                  {
-                    label: 'Pending',
-                    value: dailySummary.pending,
-                    color: colors.primary,
-                  },
-                  {
-                    label: 'Skipped',
-                    value: dailySummary.skipped,
-                    color: '#D97706',
-                  },
-                  {
-                    label: 'Snoozed',
-                    value: dailySummary.snoozed,
-                    color: colors.textSecondary,
-                  },
+                  { label: 'Pending', value: dailySummary.pending, color: colors.primary },
+                  { label: 'Skipped', value: dailySummary.skipped, color: '#D97706' },
+                  { label: 'Snoozed', value: dailySummary.snoozed, color: colors.textSecondary },
                 ].map((stat) => (
                   <View
                     key={stat.label}
                     style={[
-                      styles.summaryTile,
-                      {
-                        backgroundColor: colors.background,
-                        borderColor: colors.border,
-                      },
+                      styles.compactStatItem,
+                      { backgroundColor: colors.background },
                     ]}>
-                    <Text style={[Typography.h2, { color: stat.color }]}>
+                    <Text style={[Typography.h3, { color: stat.color }]}>
                       {stat.value}
                     </Text>
-                    <Text
-                      style={[
-                        Typography.small,
-                        { color: colors.textSecondary },
-                      ]}>
+                    <Text style={[Typography.small, { color: colors.textSecondary }]}>
                       {stat.label}
                     </Text>
                   </View>
                 ))}
               </View>
-            </Card>
 
-            {/* Today's Reminders Across All Family Members */}
-            <View style={styles.sectionHeaderRow}>
-              <Text style={[Typography.h3, { color: colors.text }]}>
-                Today&apos;s Medicine Schedule
-              </Text>
-              <Text style={[Typography.small, { color: colors.textSecondary }]}>
-                {todayReminders.length} scheduled
-              </Text>
-            </View>
-
-            {todayReminders.length === 0 ? (
-              <Card>
-                <Text
+              {todayReminders.length > 0 && (
+                <Pressable
+                  onPress={() => setTodayExpanded((e) => !e)}
                   style={[
-                    Typography.caption,
-                    { color: colors.textSecondary },
+                    styles.todayToggleRow,
+                    { borderTopColor: colors.border },
                   ]}>
-                  No active medicine reminders scheduled for today. Open any patient profile below to add a reminder.
-                </Text>
-              </Card>
-            ) : (
-              todayReminders.map((item) => (
-                <Card key={item.reminder.id} style={{ gap: Spacing.xs }}>
-                  <View style={styles.sectionHeaderRow}>
+                  <Text style={[Typography.small, { color: colors.primary, fontWeight: '600' }]}>
+                    {todayExpanded
+                      ? 'Hide today’s doses'
+                      : `View today’s ${todayReminders.length} scheduled dose${
+                          todayReminders.length === 1 ? '' : 's'
+                        }`}
+                  </Text>
+                  <Ionicons
+                    name={todayExpanded ? 'chevron-up' : 'chevron-down'}
+                    size={16}
+                    color={colors.primary}
+                  />
+                </Pressable>
+              )}
+
+              {todayExpanded &&
+                todayReminders.map((item) => (
+                  <View
+                    key={item.reminder.id}
+                    style={[
+                      styles.inlineDoseRow,
+                      { borderTopColor: colors.border },
+                    ]}>
                     <View style={{ flex: 1 }}>
-                      <Text style={[Typography.bodyMedium, { color: colors.text }]}>
-                        {item.patient.name} — {item.reminder.medicineName}
-                      </Text>
                       <Text
-                        style={[
-                          Typography.small,
-                          { color: colors.textSecondary },
-                        ]}>
+                        style={[Typography.captionMedium, { color: colors.text }]}
+                        numberOfLines={1}>
+                        {item.patient.name} • {item.reminder.medicineName}
+                      </Text>
+                      <Text style={[Typography.small, { color: colors.textSecondary }]}>
                         {item.reminder.timeHHmm} ({item.reminder.slot})
-                        {item.reminder.dosage ? ` • ${item.reminder.dosage}` : ''}
                       </Text>
                     </View>
                     <Badge
                       label={
-                        item.status.charAt(0).toUpperCase() +
-                        item.status.slice(1)
+                        item.status.charAt(0).toUpperCase() + item.status.slice(1)
                       }
                       tone={reminderStatusTone(item.status)}
                     />
-                  </View>
-
-                  <View style={styles.quickActionRow}>
-                    <Pressable
-                      onPress={() =>
-                        void logAdherenceAction({
-                          reminderId: item.reminder.id,
-                          patientId: item.patient.id,
-                          medicineName: item.reminder.medicineName,
-                          action: 'taken',
-                          scheduledTime: item.reminder.timeHHmm,
-                        })
-                      }
-                      style={[
-                        styles.miniActionBtn,
-                        { borderColor: colors.primary },
-                      ]}>
-                      <Text
-                        style={[Typography.small, { color: colors.primary }]}>
-                        Taken
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() =>
-                        void logAdherenceAction({
-                          reminderId: item.reminder.id,
-                          patientId: item.patient.id,
-                          medicineName: item.reminder.medicineName,
-                          action: 'skipped',
-                          scheduledTime: item.reminder.timeHHmm,
-                        })
-                      }
-                      style={[
-                        styles.miniActionBtn,
-                        { borderColor: colors.border },
-                      ]}>
-                      <Text
+                    {item.status === 'pending' && (
+                      <Pressable
+                        onPress={() =>
+                          void logAdherenceAction({
+                            reminderId: item.reminder.id,
+                            patientId: item.patient.id,
+                            medicineName: item.reminder.medicineName,
+                            action: 'taken',
+                            scheduledTime: item.reminder.timeHHmm,
+                          })
+                        }
                         style={[
-                          Typography.small,
-                          { color: colors.textSecondary },
+                          styles.inlineTakeBtn,
+                          { backgroundColor: colors.primarySoft },
                         ]}>
-                        Skip
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() =>
-                        void logAdherenceAction({
-                          reminderId: item.reminder.id,
-                          patientId: item.patient.id,
-                          medicineName: item.reminder.medicineName,
-                          action: 'snoozed',
-                          scheduledTime: item.reminder.timeHHmm,
-                        })
-                      }
-                      style={[
-                        styles.miniActionBtn,
-                        { borderColor: colors.border },
-                      ]}>
-                      <Text style={[Typography.small, { color: colors.text }]}>
-                        Snooze
-                      </Text>
-                    </Pressable>
+                        <Ionicons
+                          name="checkmark"
+                          size={14}
+                          color={colors.primaryDark}
+                        />
+                      </Pressable>
+                    )}
                   </View>
-                </Card>
-              ))
-            )}
+                ))}
+            </Card>
 
-            {/* Family Patient Profiles */}
+            {/* Family Members Section */}
             <View style={styles.sectionHeaderRow}>
               <Text style={[Typography.h3, { color: colors.text }]}>
                 Family Members ({patientSummaries.length})
               </Text>
               <Pressable onPress={() => openEditor()}>
-                <Text style={[Typography.bodyMedium, { color: colors.primary }]}>
+                <Text style={[Typography.small, { color: colors.primary, fontWeight: '700' }]}>
                   + Add Member
                 </Text>
               </Pressable>
@@ -483,7 +444,7 @@ export default function FamilyHealthScreen() {
                 icon="people-outline"
                 title="No family profiles yet"
                 description="Add a patient profile to organize prescriptions and track separate medicine timelines."
-                actionLabel="Add Patient"
+                actionLabel="Add Family Member"
                 onAction={() => openEditor()}
               />
             ) : (
@@ -529,7 +490,7 @@ export default function FamilyHealthScreen() {
                           </View>
                         )}
 
-                        <View style={{ flex: 1, gap: 4 }}>
+                        <View style={{ flex: 1, gap: 3 }}>
                           <View style={styles.nameRow}>
                             <Text
                               style={[Typography.h3, { color: colors.text }]}
@@ -559,35 +520,21 @@ export default function FamilyHealthScreen() {
                           </View>
                         </View>
 
-                        <Pressable
-                          onPress={(e) => {
-                            e.stopPropagation();
-                            openEditor(patient);
-                          }}
-                          accessibilityLabel={`Edit ${patient.name}`}
-                          style={styles.iconBtn}>
+                        <View style={styles.viewDetailsPill}>
+                          <Text
+                            style={[
+                              Typography.small,
+                              { color: colors.primary, fontWeight: '600' },
+                            ]}>
+                            View Details
+                          </Text>
                           <Ionicons
-                            name="create-outline"
-                            size={20}
-                            color={colors.textSecondary}
+                            name="chevron-forward"
+                            size={16}
+                            color={colors.primary}
                           />
-                        </Pressable>
+                        </View>
                       </View>
-
-                      {summary.latestMedicine && (
-                        <Text
-                          style={[
-                            Typography.caption,
-                            { color: colors.textSecondary },
-                          ]}
-                          numberOfLines={1}>
-                          Latest: {summary.latestMedicine.medicineName}
-                          {summary.latestMedicine.strength
-                            ? ` ${summary.latestMedicine.strength}`
-                            : ''}{' '}
-                          ({summary.latestMedicine.startDate})
-                        </Text>
-                      )}
 
                       <View
                         style={[
@@ -600,8 +547,7 @@ export default function FamilyHealthScreen() {
                             size={14}
                             color={colors.primary}
                           />
-                          <Text
-                            style={[Typography.small, { color: colors.text }]}>
+                          <Text style={[Typography.small, { color: colors.text }]}>
                             {summary.activeMedicinesCount} Active
                           </Text>
                         </View>
@@ -611,8 +557,7 @@ export default function FamilyHealthScreen() {
                             size={14}
                             color={colors.primary}
                           />
-                          <Text
-                            style={[Typography.small, { color: colors.text }]}>
+                          <Text style={[Typography.small, { color: colors.text }]}>
                             {summary.upcomingRemindersCount} Reminders
                           </Text>
                         </View>
@@ -622,16 +567,10 @@ export default function FamilyHealthScreen() {
                             size={14}
                             color={colors.primary}
                           />
-                          <Text
-                            style={[Typography.small, { color: colors.text }]}>
+                          <Text style={[Typography.small, { color: colors.text }]}>
                             {summary.prescriptionCount} Rx
                           </Text>
                         </View>
-                        <Ionicons
-                          name="chevron-forward"
-                          size={18}
-                          color={colors.textMuted}
-                        />
                       </View>
                     </Card>
                   </Pressable>
@@ -639,25 +578,36 @@ export default function FamilyHealthScreen() {
               })
             )}
 
-            {/* Recent Family Activity Timeline */}
+            {/* Compact Recent Family Activity */}
             <View style={styles.sectionHeaderRow}>
               <Text style={[Typography.h3, { color: colors.text }]}>
                 Recent Family Activity
               </Text>
+              {recentActivity.length > 4 && (
+                <Pressable onPress={() => setActivityModalOpen(true)}>
+                  <Text
+                    style={[
+                      Typography.small,
+                      { color: colors.primary, fontWeight: '700' },
+                    ]}>
+                    Full History
+                  </Text>
+                </Pressable>
+              )}
             </View>
 
-            {recentActivity.length === 0 ? (
+            {visibleRecentActivity.length === 0 ? (
               <Card>
                 <Text
                   style={[
                     Typography.caption,
                     { color: colors.textSecondary },
                   ]}>
-                  Prescription scans, medicine history updates, and reminder adherence actions will appear here.
+                  Prescription scans, medicine updates, and adherence actions will appear here.
                 </Text>
               </Card>
             ) : (
-              recentActivity.map((act) => (
+              visibleRecentActivity.map((act) => (
                 <Pressable
                   key={act.id}
                   onPress={() =>
@@ -669,7 +619,7 @@ export default function FamilyHealthScreen() {
                   <Card style={styles.activityRow}>
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text
-                        style={[Typography.bodyMedium, { color: colors.text }]}
+                        style={[Typography.captionMedium, { color: colors.text }]}
                         numberOfLines={1}>
                         {act.title}
                       </Text>
@@ -679,7 +629,7 @@ export default function FamilyHealthScreen() {
                           { color: colors.textSecondary },
                         ]}
                         numberOfLines={1}>
-                        {act.subtitle}
+                        {act.subtitle} • {new Date(act.timestamp).toLocaleDateString()}
                       </Text>
                     </View>
                     <Badge label={act.badgeLabel} tone={act.badgeTone} />
@@ -690,6 +640,55 @@ export default function FamilyHealthScreen() {
           </>
         )}
       </ScrollView>
+
+      {/* Full Activity History Modal */}
+      <Modal
+        visible={activityModalOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setActivityModalOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                maxHeight: '80%',
+              },
+            ]}>
+            <View style={styles.sectionHeaderRow}>
+              <Text style={[Typography.h3, { color: colors.text }]}>
+                Family Activity History
+              </Text>
+              <Pressable onPress={() => setActivityModalOpen(false)}>
+                <Ionicons name="close" size={22} color={colors.text} />
+              </Pressable>
+            </View>
+            <ScrollView contentContainerStyle={{ gap: 8 }}>
+              {recentActivity.map((act) => (
+                <Card key={act.id} style={styles.activityRow}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text
+                      style={[Typography.captionMedium, { color: colors.text }]}
+                      numberOfLines={1}>
+                      {act.title}
+                    </Text>
+                    <Text
+                      style={[
+                        Typography.small,
+                        { color: colors.textSecondary },
+                      ]}>
+                      {act.subtitle} • {new Date(act.timestamp).toLocaleString()}
+                    </Text>
+                  </View>
+                  <Badge label={act.badgeLabel} tone={act.badgeTone} />
+                </Card>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
 
       {/* Add / Edit Patient Modal */}
       <Modal visible={modalOpen} transparent animationType="slide">
@@ -902,17 +901,62 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
   },
   iconBtn: { padding: 6 },
-  addBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: Radii.pill,
+  addMemberBtn: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    height: 36,
+    borderRadius: Radii.pill,
+  },
+  addMemberBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
   },
   scrollContent: {
     padding: Spacing.base,
     gap: Spacing.md,
-    paddingBottom: Spacing.xxl,
+    paddingBottom: 96,
+  },
+  compactSummaryCard: {
+    gap: Spacing.sm,
+  },
+  compactStatRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  compactStatItem: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderRadius: Radii.md,
+  },
+  todayToggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: Spacing.xs,
+    borderTopWidth: 1,
+  },
+  inlineDoseRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingTop: Spacing.xs,
+    borderTopWidth: 1,
+  },
+  inlineTakeBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: Radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  viewDetailsPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
   },
   loadingCard: {
     flexDirection: 'row',

@@ -63,6 +63,7 @@ export default function SettingsScreen() {
   const [gateOpen, setGateOpen] = useState(false);
   const [gatePassword, setGatePassword] = useState('');
   const [gateError, setGateError] = useState('');
+  const [unlocking, setUnlocking] = useState(false);
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [recoveryEmail, setRecoveryEmail] = useState('');
   const [recoveryConfirm, setRecoveryConfirm] = useState('');
@@ -117,15 +118,21 @@ export default function SettingsScreen() {
   };
 
   const handleVerifyGate = async () => {
+    if (unlocking) return;
     setGateError('');
-    const ok = await verifySecretPassword(gatePassword);
-    if (!ok) {
-      setGateError('Incorrect passcode. Please try again.');
-      return;
+    setUnlocking(true);
+    try {
+      const ok = await verifySecretPassword(gatePassword);
+      if (!ok) {
+        setGateError('Incorrect passcode. Please try again.');
+        return;
+      }
+      setGateOpen(false);
+      setGatePassword('');
+      router.push('/hidden-sos');
+    } finally {
+      setUnlocking(false);
     }
-    setGateOpen(false);
-    setGatePassword('');
-    router.push('/hidden-sos');
   };
 
   const handleRecoveryReset = async () => {
@@ -642,8 +649,9 @@ export default function SettingsScreen() {
                     style={{ flex: 1 }}
                   />
                   <Button
-                    title="Unlock"
+                    title={unlocking ? 'Unlocking...' : 'Unlock'}
                     onPress={handleVerifyGate}
+                    disabled={unlocking}
                     style={{ flex: 1 }}
                   />
                 </View>

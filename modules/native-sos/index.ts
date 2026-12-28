@@ -138,6 +138,11 @@ interface NativeSosModuleInterface {
   updateSensitivity(sensitivity: string): Promise<NativeSosStatus>;
   setStartAfterReboot(enabled: boolean): Promise<boolean>;
   getStatus(): Promise<NativeSosStatus>;
+  derivePbkdf2Sha256(
+    password: string,
+    saltHex: string,
+    iterations: number
+  ): Promise<string>;
   consumePendingShakeEvent(): Promise<NativeShakeTriggerPayload | null>;
   consumePendingAutoTrigger(): Promise<NativeAutoTriggerPayload | null>;
   openBatteryOptimizationSettings(): Promise<boolean>;

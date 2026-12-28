@@ -2,7 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,6 +18,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { DisclaimerBanner } from '@/components/ui/DisclaimerBanner';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { isReminderScheduledToday } from '@/family/family-dashboard';
 import {
   DEFAULT_RINGTONE,
   getAdherenceForPatient,
@@ -45,12 +48,17 @@ import type {
 } from '@/types';
 import type { NativeSystemRingtone } from '../../../modules/native-sos';
 
-const SLOTS: { id: ReminderScheduleSlot; label: string }[] = [
-  { id: 'morning', label: 'Morning' },
-  { id: 'afternoon', label: 'Afternoon' },
-  { id: 'evening', label: 'Evening' },
-  { id: 'night', label: 'Night' },
-  { id: 'custom', label: 'Custom' },
+const SLOTS: {
+  id: ReminderScheduleSlot;
+  label: string;
+  time: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}[] = [
+  { id: 'morning', label: 'Morning', time: '08:00', icon: 'sunny-outline' },
+  { id: 'afternoon', label: 'Afternoon', time: '13:00', icon: 'partly-sunny-outline' },
+  { id: 'evening', label: 'Evening', time: '18:00', icon: 'cloudy-night-outline' },
+  { id: 'night', label: 'Night', time: '21:00', icon: 'moon-outline' },
+  { id: 'custom', label: 'Custom', time: '', icon: 'time-outline' },
 ];
 
 const REPEATS: { id: ReminderRepeatType; label: string }[] = [
@@ -76,6 +84,8 @@ const STATUSES: { id: ReminderStatus; label: string }[] = [
   { id: 'completed', label: 'Completed' },
 ];
 
+type StatusFilter = 'all' | ReminderStatus;
+
 function adherenceTone(action: AdherenceAction) {
   switch (action) {
     case 'taken':
@@ -85,6 +95,26 @@ function adherenceTone(action: AdherenceAction) {
     case 'snoozed':
       return 'primary';
   }
+}
+
+function format12Hour(hhmm: string): string {
+  const [hRaw, mRaw] = hhmm.split(':');
+  const h = Number(hRaw);
+  const m = Number(mRaw);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return hhmm;
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${String(h12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${suffix}`;
+}
+
+function stepTime(hhmm: string, deltaMinutes: number): string {
+  const [hRaw, mRaw] = hhmm.split(':');
+  const h = Number.isFinite(Number(hRaw)) ? Number(hRaw) : 8;
+  const m = Number.isFinite(Number(mRaw)) ? Number(mRaw) : 0;
+  const total = ((h * 60 + m + deltaMinutes) % 1440 + 1440) % 1440;
+  const nextH = Math.floor(total / 60);
+  const nextM = total % 60;
+  return `${String(nextH).padStart(2, '0')}:${String(nextM).padStart(2, '0')}`;
 }
 
 export function PatientRemindersSection({
@@ -118,6 +148,29 @@ export function PatientRemindersSection({
     () => patientAdherence.filter((l) => l.action === 'taken').length,
     [patientAdherence]
   );
+
+  const todayReminders = useMemo(
+    () => patientReminders.filter((r) => isReminderScheduledToday(r)),
+    [patientReminders]
+  );
+
+  const nextUpcoming = useMemo(() => {
+    const now = new Date();
+    const nowHHmm = `${String(now.getHours()).padStart(2, '0')}:${String(
+      now.getMinutes()
+    ).padStart(2, '0')}`;
+    const activeList = patientReminders.filter((r) => r.status === 'active');
+    if (activeList.length === 0) return null;
+    return (
+      activeList.find((r) => r.timeHHmm >= nowHHmm) ?? activeList[0]
+    );
+  }, [patientReminders]);
+
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const filteredReminders = useMemo(() => {
+    if (statusFilter === 'all') return patientReminders;
+    return patientReminders.filter((r) => r.status === statusFilter);
+  }, [patientReminders, statusFilter]);
 
   const [exactAlarmOk, setExactAlarmOk] = useState(true);
   const [notifOk, setNotifOk] = useState(true);
@@ -270,6 +323,21 @@ export function PatientRemindersSection({
     }
   };
 
+  const handleDelete = (rem: MedicineReminder) => {
+    Alert.alert(
+      'Delete Reminder',
+      `Remove reminder for ${rem.medicineName} (${format12Hour(rem.timeHHmm)})?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => void deleteReminder(rem.id),
+        },
+      ]
+    );
+  };
+
   const toggleDay = (dayId: number) => {
     setDaysOfWeek((prev) =>
       prev.includes(dayId) ? prev.filter((d) => d !== dayId) : [...prev, dayId]
@@ -278,16 +346,61 @@ export function PatientRemindersSection({
 
   return (
     <View style={{ gap: Spacing.md }}>
+      {/* Dashboard Header */}
       <View style={styles.sectionHeader}>
-        <Text style={[Typography.h3, { color: colors.text }]}>
-          Medicine Reminders
-        </Text>
-        <Pressable onPress={() => openEditor()}>
-          <Text style={[Typography.bodyMedium, { color: colors.primary }]}>
-            + Add Reminder
+        <View style={{ flex: 1 }}>
+          <Text style={[Typography.h2, { color: colors.text }]}>
+            Medicine Reminders
           </Text>
-        </Pressable>
+          <Text style={[Typography.small, { color: colors.textSecondary }]}>
+            {todayReminders.length} scheduled today • {patientReminders.length} total
+          </Text>
+        </View>
+        <Button
+          title="+ Add Reminder"
+          onPress={() => openEditor()}
+          style={{ minHeight: 38, paddingHorizontal: 14 }}
+        />
       </View>
+
+      {/* Next Upcoming Alarm Card */}
+      {nextUpcoming && (
+        <Card
+          style={[
+            styles.upcomingCard,
+            {
+              backgroundColor: colors.primarySoft,
+              borderColor: colors.primary,
+            },
+          ]}>
+          <View style={styles.upcomingRow}>
+            <View
+              style={[
+                styles.upcomingIcon,
+                { backgroundColor: colors.primary },
+              ]}>
+              <Ionicons name="alarm" size={22} color="#FFFFFF" />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text
+                style={[
+                  Typography.small,
+                  { color: colors.primaryDark, fontWeight: '700' },
+                ]}>
+                NEXT UPCOMING ALARM
+              </Text>
+              <Text style={[Typography.h3, { color: colors.text }]}>
+                {format12Hour(nextUpcoming.timeHHmm)} — {nextUpcoming.medicineName}
+              </Text>
+              <Text style={[Typography.small, { color: colors.textSecondary }]}>
+                {patient.name}
+                {nextUpcoming.dosage ? ` • ${nextUpcoming.dosage}` : ''} •{' '}
+                {nextUpcoming.ringtone.title}
+              </Text>
+            </View>
+          </View>
+        </Card>
+      )}
 
       {(!exactAlarmOk || !notifOk) && (
         <Card style={{ gap: Spacing.xs }}>
@@ -295,8 +408,8 @@ export function PatientRemindersSection({
             tone="warning"
             text={
               !notifOk
-                ? 'Notification permission is disabled; reminders will not be visible.'
-                : 'Exact alarm permission is restricted on Android 12+; reminders may be delayed by battery optimization.'
+                ? 'Notification permission is disabled; medicine alarms will not be visible.'
+                : 'Exact alarm permission is restricted on Android 12+; alarms may be delayed by battery optimization.'
             }
           />
           {!exactAlarmOk && (
@@ -309,30 +422,94 @@ export function PatientRemindersSection({
         </Card>
       )}
 
-      <DisclaimerBanner
-        tone="info"
-        text="Each reminder uses its own Android notification channel and ringtone. Delivery can still be affected by OEM battery savers or Do Not Disturb."
-      />
+      {/* Status Filter Pills */}
+      {patientReminders.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8 }}>
+          {(
+            [
+              { id: 'all', label: `All (${patientReminders.length})` },
+              {
+                id: 'active',
+                label: `Active (${
+                  patientReminders.filter((r) => r.status === 'active').length
+                })`,
+              },
+              {
+                id: 'paused',
+                label: `Paused (${
+                  patientReminders.filter((r) => r.status === 'paused').length
+                })`,
+              },
+              {
+                id: 'completed',
+                label: `Completed (${
+                  patientReminders.filter((r) => r.status === 'completed').length
+                })`,
+              },
+            ] as const
+          ).map((f) => {
+            const active = statusFilter === f.id;
+            return (
+              <Pressable
+                key={f.id}
+                onPress={() => setStatusFilter(f.id)}
+                style={[
+                  styles.filterPill,
+                  {
+                    backgroundColor: active ? colors.primary : colors.surface,
+                    borderColor: active ? colors.primary : colors.border,
+                  },
+                ]}>
+                <Text
+                  style={[
+                    Typography.small,
+                    {
+                      color: active ? '#FFFFFF' : colors.text,
+                      fontWeight: '700',
+                    },
+                  ]}>
+                  {f.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      )}
 
+      {/* Reminder List */}
       {patientReminders.length === 0 ? (
         <EmptyState
           icon="alarm-outline"
-          title="No reminders for this patient"
-          description={`Create a schedule with an individual ringtone for ${patient.name}'s medicines.`}
-          actionLabel="Add Reminder"
+          title="No medicine alarms yet"
+          description={`Set up a scheduled medicine alarm with a custom ringtone for ${patient.name}.`}
+          actionLabel="+ Add Reminder"
           onAction={() => openEditor()}
         />
+      ) : filteredReminders.length === 0 ? (
+        <Card>
+          <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+            No {statusFilter} reminders found for {patient.name}.
+          </Text>
+        </Card>
       ) : (
-        patientReminders.map((rem) => (
-          <Card key={rem.id} style={{ gap: Spacing.xs }}>
+        filteredReminders.map((rem) => (
+          <Card key={rem.id} style={styles.remCard}>
             <View style={styles.remTop}>
-              <View style={{ flex: 1 }}>
-                <Text style={[Typography.h3, { color: colors.text }]}>
-                  {rem.medicineName}
-                  {rem.dosage ? ` • ${rem.dosage}` : ''}
-                </Text>
-                <Text style={[Typography.caption, { color: colors.textSecondary }]}>
-                  {rem.timeHHmm} ({rem.slot}) • {rem.repeatType.replace('_', ' ')}
+              <View
+                style={[
+                  styles.timePill,
+                  { backgroundColor: colors.primarySoft },
+                ]}>
+                <Ionicons name="time-outline" size={14} color={colors.primaryDark} />
+                <Text
+                  style={[
+                    Typography.captionMedium,
+                    { color: colors.primaryDark, fontWeight: '700' },
+                  ]}>
+                  {format12Hour(rem.timeHHmm)}
                 </Text>
               </View>
               <Badge
@@ -347,10 +524,20 @@ export function PatientRemindersSection({
               />
             </View>
 
-            <Text style={[Typography.small, { color: colors.textSecondary }]}>
-              Dates: {rem.startDate}
-              {rem.endDate ? ` to ${rem.endDate}` : ' (ongoing)'}
-            </Text>
+            <View style={{ gap: 2 }}>
+              <Text style={[Typography.h3, { color: colors.text }]}>
+                {rem.medicineName}
+                {rem.dosage ? ` • ${rem.dosage}` : ''}
+              </Text>
+              <Text style={[Typography.small, { color: colors.textSecondary }]}>
+                {patient.name} • {rem.slot.charAt(0).toUpperCase() + rem.slot.slice(1)} •{' '}
+                {rem.repeatType.replace('_', ' ')}
+              </Text>
+              <Text style={[Typography.small, { color: colors.textMuted }]}>
+                {rem.startDate}
+                {rem.endDate ? ` → ${rem.endDate}` : ' (ongoing)'}
+              </Text>
+            </View>
 
             <View style={styles.ringtoneTagRow}>
               <Ionicons
@@ -358,12 +545,18 @@ export function PatientRemindersSection({
                 size={14}
                 color={colors.primary}
               />
-              <Text style={[Typography.small, { color: colors.primary }]}>
-                Ringtone: {rem.ringtone.title}
+              <Text
+                style={[Typography.small, { color: colors.primary }]}
+                numberOfLines={1}>
+                {rem.ringtone.title}
               </Text>
             </View>
 
-            <View style={styles.actionRow}>
+            <View
+              style={[
+                styles.actionBar,
+                { borderTopColor: colors.border },
+              ]}>
               <Pressable
                 onPress={() =>
                   void logAdherenceAction({
@@ -374,11 +567,23 @@ export function PatientRemindersSection({
                     scheduledTime: rem.timeHHmm,
                   })
                 }
-                style={[styles.miniBtn, { borderColor: colors.primary }]}>
-                <Text style={[Typography.small, { color: colors.primary }]}>
+                style={[
+                  styles.actionChip,
+                  {
+                    backgroundColor: colors.primarySoft,
+                    borderColor: colors.primary,
+                  },
+                ]}>
+                <Ionicons name="checkmark" size={14} color={colors.primaryDark} />
+                <Text
+                  style={[
+                    Typography.small,
+                    { color: colors.primaryDark, fontWeight: '700' },
+                  ]}>
                   Taken
                 </Text>
               </Pressable>
+
               <Pressable
                 onPress={() =>
                   void logAdherenceAction({
@@ -389,26 +594,61 @@ export function PatientRemindersSection({
                     scheduledTime: rem.timeHHmm,
                   })
                 }
-                style={[styles.miniBtn, { borderColor: colors.border }]}>
+                style={[styles.actionChip, { borderColor: colors.border }]}>
                 <Text style={[Typography.small, { color: colors.textSecondary }]}>
                   Skip
                 </Text>
               </Pressable>
+
+              <Pressable
+                onPress={() =>
+                  void logAdherenceAction({
+                    reminderId: rem.id,
+                    patientId: patient.id,
+                    medicineName: rem.medicineName,
+                    action: 'snoozed',
+                    scheduledTime: rem.timeHHmm,
+                  })
+                }
+                style={[styles.actionChip, { borderColor: colors.border }]}>
+                <Text style={[Typography.small, { color: colors.text }]}>
+                  Snooze
+                </Text>
+              </Pressable>
+
+              <View style={{ flex: 1 }} />
+
               <Pressable
                 onPress={() =>
                   void updateReminder(rem.id, {
                     status: rem.status === 'active' ? 'paused' : 'active',
                   })
                 }
-                style={[styles.miniBtn, { borderColor: colors.border }]}>
-                <Text style={[Typography.small, { color: colors.text }]}>
-                  {rem.status === 'active' ? 'Pause' : 'Resume'}
-                </Text>
+                accessibilityLabel={rem.status === 'active' ? 'Pause' : 'Resume'}
+                style={styles.iconActionBtn}>
+                <Ionicons
+                  name={rem.status === 'active' ? 'pause-outline' : 'play-outline'}
+                  size={18}
+                  color={colors.text}
+                />
               </Pressable>
+
               <Pressable
                 onPress={() => openEditor(rem)}
-                style={[styles.miniBtn, { borderColor: colors.border }]}>
-                <Text style={[Typography.small, { color: colors.text }]}>Edit</Text>
+                accessibilityLabel="Edit reminder"
+                style={styles.iconActionBtn}>
+                <Ionicons
+                  name="create-outline"
+                  size={18}
+                  color={colors.primary}
+                />
+              </Pressable>
+
+              <Pressable
+                onPress={() => handleDelete(rem)}
+                accessibilityLabel="Delete reminder"
+                style={styles.iconActionBtn}>
+                <Ionicons name="trash-outline" size={18} color={colors.error} />
               </Pressable>
             </View>
           </Card>
@@ -429,7 +669,7 @@ export function PatientRemindersSection({
           </Text>
         </Card>
       ) : (
-        patientAdherence.slice(0, 20).map((log) => (
+        patientAdherence.slice(0, 15).map((log) => (
           <Card key={log.id} style={styles.logRow}>
             <View style={{ flex: 1 }}>
               <Text style={[Typography.bodyMedium, { color: colors.text }]}>
@@ -447,26 +687,63 @@ export function PatientRemindersSection({
         ))
       )}
 
-      {/* Add / Edit Reminder Modal */}
-      <Modal visible={modalOpen} transparent animationType="slide">
-        <View style={styles.modalBackdrop}>
-          <ScrollView
-            contentContainerStyle={styles.modalScroll}
-            keyboardShouldPersistTaps="handled">
+      {/* Redesigned Add / Edit Reminder Modal */}
+      <Modal
+        visible={modalOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          void stopNativeRingtonePreview();
+          setIsPreviewing(false);
+          setModalOpen(false);
+        }}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalBackdrop}>
+          <View
+            style={[
+              styles.modalSheet,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}>
+            {/* Modal Header */}
             <View
               style={[
-                styles.modalCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                styles.modalHeader,
+                { borderBottomColor: colors.border },
               ]}>
-              <Text style={[Typography.h3, { color: colors.text }]}>
-                {editing ? 'Edit Medicine Reminder' : 'New Medicine Reminder'}
-              </Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[Typography.h3, { color: colors.text }]}>
+                  {editing ? 'Edit Medicine Alarm' : 'New Medicine Alarm'}
+                </Text>
+                <Text style={[Typography.small, { color: colors.textSecondary }]}>
+                  Patient: {patient.name}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => {
+                  void stopNativeRingtonePreview();
+                  setIsPreviewing(false);
+                  setModalOpen(false);
+                }}
+                style={styles.iconActionBtn}>
+                <Ionicons name="close" size={22} color={colors.text} />
+              </Pressable>
+            </View>
 
-              {activeMedicines.length > 0 && !editing && (
-                <View style={{ gap: 6 }}>
-                  <Text style={[Typography.small, { color: colors.textSecondary }]}>
-                    Quick-pick from patient timeline:
-                  </Text>
+            <ScrollView
+              contentContainerStyle={styles.modalScrollContent}
+              keyboardShouldPersistTaps="handled">
+              {/* Section 1: Medicine & Dosage */}
+              <View
+                style={[
+                  styles.formSection,
+                  { backgroundColor: colors.background, borderColor: colors.border },
+                ]}>
+                <Text style={[Typography.captionMedium, { color: colors.primary }]}>
+                  1. Medicine & Dose
+                </Text>
+
+                {activeMedicines.length > 0 && !editing && (
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
@@ -482,7 +759,7 @@ export function PatientRemindersSection({
                         style={[
                           styles.chip,
                           {
-                            backgroundColor: colors.background,
+                            backgroundColor: colors.surface,
                             borderColor: colors.border,
                           },
                         ]}>
@@ -493,108 +770,158 @@ export function PatientRemindersSection({
                       </Pressable>
                     ))}
                   </ScrollView>
-                </View>
-              )}
+                )}
 
-              <TextInput
-                value={medName}
-                onChangeText={setMedName}
-                placeholder="Medicine Name *"
-                placeholderTextColor={colors.textMuted}
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: colors.background,
-                    borderColor: colors.border,
-                    color: colors.text,
-                  },
-                ]}
-              />
+                <TextInput
+                  value={medName}
+                  onChangeText={setMedName}
+                  placeholder="Medicine Name *"
+                  placeholderTextColor={colors.textMuted}
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                      color: colors.text,
+                    },
+                  ]}
+                />
 
-              <TextInput
-                value={dosage}
-                onChangeText={setDosage}
-                placeholder="Dosage (e.g. 500 mg, 1 tablet)"
-                placeholderTextColor={colors.textMuted}
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: colors.background,
-                    borderColor: colors.border,
-                    color: colors.text,
-                  },
-                ]}
-              />
-
-              <Text style={[Typography.small, { color: colors.textSecondary }]}>
-                Schedule Slot
-              </Text>
-              <View style={styles.chipWrap}>
-                {SLOTS.map((s) => {
-                  const active = slot === s.id;
-                  return (
-                    <Pressable
-                      key={s.id}
-                      onPress={() => {
-                        setSlot(s.id);
-                        if (s.id !== 'custom') {
-                          setTimeHHmm(SLOT_PRESET_TIMES[s.id]);
-                        }
-                      }}
-                      style={[
-                        styles.chip,
-                        {
-                          backgroundColor: active
-                            ? colors.primarySoft
-                            : colors.background,
-                          borderColor: active ? colors.primary : colors.border,
-                        },
-                      ]}>
-                      <Text
-                        style={[
-                          Typography.small,
-                          { color: active ? colors.primaryDark : colors.text },
-                        ]}>
-                        {s.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+                <TextInput
+                  value={dosage}
+                  onChangeText={setDosage}
+                  placeholder="Dosage (e.g. 500 mg, 1 tablet)"
+                  placeholderTextColor={colors.textMuted}
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                      color: colors.text,
+                    },
+                  ]}
+                />
               </View>
 
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <View style={{ flex: 1, gap: 4 }}>
+              {/* Section 2: Alarm Time & Quick Slots */}
+              <View
+                style={[
+                  styles.formSection,
+                  { backgroundColor: colors.background, borderColor: colors.border },
+                ]}>
+                <Text style={[Typography.captionMedium, { color: colors.primary }]}>
+                  2. Alarm Time
+                </Text>
+
+                <View
+                  style={[
+                    styles.timeDisplayBox,
+                    { backgroundColor: colors.surface, borderColor: colors.primary },
+                  ]}>
+                  <Text style={[Typography.h1, { color: colors.primaryDark }]}>
+                    {format12Hour(timeHHmm)}
+                  </Text>
+                  <View style={styles.stepperRow}>
+                    <Pressable
+                      onPress={() => {
+                        setSlot('custom');
+                        setTimeHHmm((t) => stepTime(t, -60));
+                      }}
+                      style={[styles.stepBtn, { borderColor: colors.border }]}>
+                      <Text style={[Typography.small, { color: colors.text }]}>
+                        -1h
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        setSlot('custom');
+                        setTimeHHmm((t) => stepTime(t, -5));
+                      }}
+                      style={[styles.stepBtn, { borderColor: colors.border }]}>
+                      <Text style={[Typography.small, { color: colors.text }]}>
+                        -5m
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        setSlot('custom');
+                        setTimeHHmm((t) => stepTime(t, 5));
+                      }}
+                      style={[styles.stepBtn, { borderColor: colors.border }]}>
+                      <Text style={[Typography.small, { color: colors.text }]}>
+                        +5m
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        setSlot('custom');
+                        setTimeHHmm((t) => stepTime(t, 60));
+                      }}
+                      style={[styles.stepBtn, { borderColor: colors.border }]}>
+                      <Text style={[Typography.small, { color: colors.text }]}>
+                        +1h
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+
+                <View style={styles.chipWrap}>
+                  {SLOTS.map((s) => {
+                    const active = slot === s.id;
+                    return (
+                      <Pressable
+                        key={s.id}
+                        onPress={() => {
+                          setSlot(s.id);
+                          if (s.id !== 'custom') {
+                            setTimeHHmm(SLOT_PRESET_TIMES[s.id]);
+                          }
+                        }}
+                        style={[
+                          styles.slotCard,
+                          {
+                            backgroundColor: active
+                              ? colors.primarySoft
+                              : colors.surface,
+                            borderColor: active ? colors.primary : colors.border,
+                          },
+                        ]}>
+                        <Ionicons
+                          name={s.icon}
+                          size={16}
+                          color={active ? colors.primaryDark : colors.textSecondary}
+                        />
+                        <Text
+                          style={[
+                            Typography.small,
+                            {
+                              color: active ? colors.primaryDark : colors.text,
+                              fontWeight: active ? '700' : '500',
+                            },
+                          ]}>
+                          {s.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                <View style={{ gap: 4 }}>
                   <Text style={[Typography.small, { color: colors.textSecondary }]}>
-                    Time (HH:MM)
+                    Exact Time (24h HH:MM)
                   </Text>
                   <TextInput
                     value={timeHHmm}
-                    onChangeText={setTimeHHmm}
+                    onChangeText={(v) => {
+                      setSlot('custom');
+                      setTimeHHmm(v);
+                    }}
                     placeholder="08:00"
                     placeholderTextColor={colors.textMuted}
                     style={[
                       styles.input,
                       {
-                        backgroundColor: colors.background,
-                        borderColor: colors.border,
-                        color: colors.text,
-                      },
-                    ]}
-                  />
-                </View>
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={[Typography.small, { color: colors.textSecondary }]}>
-                    Start Date
-                  </Text>
-                  <TextInput
-                    value={startDate}
-                    onChangeText={setStartDate}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor={colors.textMuted}
-                    style={[
-                      styles.input,
-                      {
-                        backgroundColor: colors.background,
+                        backgroundColor: colors.surface,
                         borderColor: colors.border,
                         color: colors.text,
                       },
@@ -603,66 +930,70 @@ export function PatientRemindersSection({
                 </View>
               </View>
 
-              <TextInput
-                value={endDate}
-                onChangeText={setEndDate}
-                placeholder="End Date (Optional, YYYY-MM-DD)"
-                placeholderTextColor={colors.textMuted}
+              {/* Section 3: Dates & Repeat */}
+              <View
                 style={[
-                  styles.input,
-                  {
-                    backgroundColor: colors.background,
-                    borderColor: colors.border,
-                    color: colors.text,
-                  },
-                ]}
-              />
+                  styles.formSection,
+                  { backgroundColor: colors.background, borderColor: colors.border },
+                ]}>
+                <Text style={[Typography.captionMedium, { color: colors.primary }]}>
+                  3. Dates & Repeat Schedule
+                </Text>
 
-              <Text style={[Typography.small, { color: colors.textSecondary }]}>
-                Repeat Schedule
-              </Text>
-              <View style={styles.chipWrap}>
-                {REPEATS.map((r) => {
-                  const active = repeatType === r.id;
-                  return (
-                    <Pressable
-                      key={r.id}
-                      onPress={() => setRepeatType(r.id)}
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Text style={[Typography.small, { color: colors.textSecondary }]}>
+                      Start Date
+                    </Text>
+                    <TextInput
+                      value={startDate}
+                      onChangeText={setStartDate}
+                      placeholder="YYYY-MM-DD"
+                      placeholderTextColor={colors.textMuted}
                       style={[
-                        styles.chip,
+                        styles.input,
                         {
-                          backgroundColor: active
-                            ? colors.primarySoft
-                            : colors.background,
-                          borderColor: active ? colors.primary : colors.border,
+                          backgroundColor: colors.surface,
+                          borderColor: colors.border,
+                          color: colors.text,
                         },
-                      ]}>
-                      <Text
-                        style={[
-                          Typography.small,
-                          { color: active ? colors.primaryDark : colors.text },
-                        ]}>
-                        {r.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+                      ]}
+                    />
+                  </View>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Text style={[Typography.small, { color: colors.textSecondary }]}>
+                      End Date (Optional)
+                    </Text>
+                    <TextInput
+                      value={endDate}
+                      onChangeText={setEndDate}
+                      placeholder="YYYY-MM-DD"
+                      placeholderTextColor={colors.textMuted}
+                      style={[
+                        styles.input,
+                        {
+                          backgroundColor: colors.surface,
+                          borderColor: colors.border,
+                          color: colors.text,
+                        },
+                      ]}
+                    />
+                  </View>
+                </View>
 
-              {repeatType === 'custom_days' && (
                 <View style={styles.chipWrap}>
-                  {WEEKDAYS.map((d) => {
-                    const active = daysOfWeek.includes(d.id);
+                  {REPEATS.map((r) => {
+                    const active = repeatType === r.id;
                     return (
                       <Pressable
-                        key={d.id}
-                        onPress={() => toggleDay(d.id)}
+                        key={r.id}
+                        onPress={() => setRepeatType(r.id)}
                         style={[
                           styles.chip,
                           {
                             backgroundColor: active
                               ? colors.primarySoft
-                              : colors.background,
+                              : colors.surface,
                             borderColor: active ? colors.primary : colors.border,
                           },
                         ]}>
@@ -671,26 +1002,65 @@ export function PatientRemindersSection({
                             Typography.small,
                             { color: active ? colors.primaryDark : colors.text },
                           ]}>
-                          {d.label}
+                          {r.label}
                         </Text>
                       </Pressable>
                     );
                   })}
                 </View>
-              )}
 
-              {/* Individual Ringtone Section */}
+                {repeatType === 'custom_days' && (
+                  <View style={styles.chipWrap}>
+                    {WEEKDAYS.map((d) => {
+                      const active = daysOfWeek.includes(d.id);
+                      return (
+                        <Pressable
+                          key={d.id}
+                          onPress={() => toggleDay(d.id)}
+                          style={[
+                            styles.chip,
+                            {
+                              backgroundColor: active
+                                ? colors.primarySoft
+                                : colors.surface,
+                              borderColor: active ? colors.primary : colors.border,
+                            },
+                          ]}>
+                          <Text
+                            style={[
+                              Typography.small,
+                              { color: active ? colors.primaryDark : colors.text },
+                            ]}>
+                            {d.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                )}
+              </View>
+
+              {/* Section 4: Ringtone & Status */}
               <View
                 style={[
-                  styles.ringtoneBox,
-                  {
-                    backgroundColor: colors.background,
-                    borderColor: colors.border,
-                  },
+                  styles.formSection,
+                  { backgroundColor: colors.background, borderColor: colors.border },
                 ]}>
-                <Text style={[Typography.bodyMedium, { color: colors.text }]}>
-                  Reminder Ringtone: {ringtone.title}
+                <Text style={[Typography.captionMedium, { color: colors.primary }]}>
+                  4. Alarm Ringtone & Status
                 </Text>
+
+                <View style={styles.ringtoneTagRow}>
+                  <Ionicons
+                    name="musical-notes"
+                    size={16}
+                    color={colors.primary}
+                  />
+                  <Text style={[Typography.bodyMedium, { color: colors.text, flex: 1 }]}>
+                    {ringtone.title}
+                  </Text>
+                </View>
+
                 <View style={styles.chipWrap}>
                   <Button
                     title={isPreviewing ? 'Stop Preview' : 'Preview'}
@@ -713,7 +1083,7 @@ export function PatientRemindersSection({
                 </View>
 
                 {ringtoneListOpen && (
-                  <View style={{ maxHeight: 160, gap: 6, marginTop: 6 }}>
+                  <View style={{ maxHeight: 160, marginTop: 4 }}>
                     <ScrollView nestedScrollEnabled>
                       <Pressable
                         onPress={() => {
@@ -747,80 +1117,62 @@ export function PatientRemindersSection({
                     </ScrollView>
                   </View>
                 )}
-              </View>
 
-              <Text style={[Typography.small, { color: colors.textSecondary }]}>
-                Status
-              </Text>
-              <View style={styles.chipWrap}>
-                {STATUSES.map((st) => {
-                  const active = status === st.id;
-                  return (
-                    <Pressable
-                      key={st.id}
-                      onPress={() => setStatus(st.id)}
-                      style={[
-                        styles.chip,
-                        {
-                          backgroundColor: active
-                            ? colors.primarySoft
-                            : colors.background,
-                          borderColor: active ? colors.primary : colors.border,
-                        },
-                      ]}>
-                      <Text
+                <View style={styles.chipWrap}>
+                  {STATUSES.map((st) => {
+                    const active = status === st.id;
+                    return (
+                      <Pressable
+                        key={st.id}
+                        onPress={() => setStatus(st.id)}
                         style={[
-                          Typography.small,
-                          { color: active ? colors.primaryDark : colors.text },
-                        ]}>
-                        {st.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              <View style={styles.modalActions}>
-                {editing && (
-                  <Button
-                    title="Delete"
-                    variant="danger"
-                    onPress={() => {
-                      Alert.alert('Delete Reminder', 'Remove this reminder?', [
-                        { text: 'Cancel', style: 'cancel' },
-                        {
-                          text: 'Delete',
-                          style: 'destructive',
-                          onPress: async () => {
-                            await deleteReminder(editing.id);
-                            setModalOpen(false);
+                          styles.chip,
+                          {
+                            backgroundColor: active
+                              ? colors.primarySoft
+                              : colors.surface,
+                            borderColor: active ? colors.primary : colors.border,
                           },
-                        },
-                      ]);
-                    }}
-                    style={{ flex: 1 }}
-                  />
-                )}
-                <Button
-                  title="Cancel"
-                  variant="outline"
-                  onPress={() => {
-                    void stopNativeRingtonePreview();
-                    setIsPreviewing(false);
-                    setModalOpen(false);
-                  }}
-                  style={{ flex: 1 }}
-                />
-                <Button
-                  title={saving ? 'Saving...' : 'Save'}
-                  onPress={() => void handleSave()}
-                  disabled={saving}
-                  style={{ flex: 1 }}
-                />
+                        ]}>
+                        <Text
+                          style={[
+                            Typography.small,
+                            { color: active ? colors.primaryDark : colors.text },
+                          ]}>
+                          {st.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
+            </ScrollView>
+
+            {/* Sticky Footer Actions */}
+            <View
+              style={[
+                styles.modalFooter,
+                { borderTopColor: colors.border },
+              ]}>
+              <Button
+                title="Cancel"
+                variant="outline"
+                onPress={() => {
+                  void stopNativeRingtonePreview();
+                  setIsPreviewing(false);
+                  setModalOpen(false);
+                }}
+                style={{ flex: 1 }}
+              />
+              <Button
+                title={saving ? 'Saving...' : 'Save Reminder'}
+                onPress={() => void handleSave()}
+                disabled={saving}
+                style={{ flex: 2 }}
+              />
             </View>
-          </ScrollView>
-        </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -831,28 +1183,69 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: Spacing.sm,
+  },
+  upcomingCard: {
+    borderWidth: 1,
+  },
+  upcomingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
+  upcomingIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: Radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterPill: {
+    borderWidth: 1,
+    borderRadius: Radii.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  remCard: {
+    gap: Spacing.sm,
   },
   remTop: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: Spacing.sm,
+  },
+  timePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: Radii.pill,
   },
   ringtoneTagRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  actionRow: {
+  actionBar: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
     gap: 8,
-    marginTop: 4,
+    paddingTop: Spacing.sm,
+    borderTopWidth: 1,
   },
-  miniBtn: {
+  actionChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     borderWidth: 1,
     borderRadius: Radii.pill,
     paddingHorizontal: 10,
     paddingVertical: 5,
+  },
+  iconActionBtn: {
+    padding: 6,
   },
   logRow: {
     flexDirection: 'row',
@@ -861,19 +1254,58 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-    justifyContent: 'center',
-    padding: Spacing.base,
+    backgroundColor: 'rgba(2, 11, 38, 0.55)',
+    justifyContent: 'flex-end',
   },
-  modalScroll: {
-    flexGrow: 1,
-    justifyContent: 'center',
-  },
-  modalCard: {
-    borderRadius: Radii.lg,
+  modalSheet: {
+    maxHeight: '90%',
+    borderTopLeftRadius: Radii.xl,
+    borderTopRightRadius: Radii.xl,
     borderWidth: 1,
+    overflow: 'hidden',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.base,
+    paddingVertical: Spacing.sm,
+    borderBottomWidth: 1,
+  },
+  modalScrollContent: {
     padding: Spacing.base,
+    gap: Spacing.md,
+  },
+  formSection: {
+    borderWidth: 1,
+    borderRadius: Radii.lg,
+    padding: Spacing.md,
     gap: Spacing.sm,
+  },
+  timeDisplayBox: {
+    borderWidth: 1,
+    borderRadius: Radii.md,
+    padding: Spacing.sm,
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  stepperRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  stepBtn: {
+    borderWidth: 1,
+    borderRadius: Radii.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  slotCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderWidth: 1,
+    borderRadius: Radii.pill,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
   },
   input: {
     borderWidth: 1,
@@ -893,20 +1325,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  ringtoneBox: {
-    borderWidth: 1,
-    borderRadius: Radii.md,
-    padding: Spacing.sm,
-    gap: Spacing.xs,
-  },
   ringtoneOption: {
     paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: 'rgba(148,163,184,0.3)',
   },
-  modalActions: {
+  modalFooter: {
     flexDirection: 'row',
     gap: Spacing.sm,
-    marginTop: Spacing.xs,
+    padding: Spacing.base,
+    borderTopWidth: 1,
   },
 });

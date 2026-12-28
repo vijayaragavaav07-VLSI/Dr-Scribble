@@ -26,6 +26,8 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicBoolean
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
 
 class NativeSosModule : Module() {
 
@@ -685,6 +687,17 @@ class NativeSosModule : Module() {
     AsyncFunction("getStatus") {
       val context = getContext()
       buildStatusMap(context)
+    }
+
+    AsyncFunction("derivePbkdf2Sha256") { password: String, saltHex: String, iterations: Int ->
+      val cleanHex = saltHex.trim()
+      val saltBytes = ByteArray(cleanHex.length / 2) { i ->
+        cleanHex.substring(i * 2, i * 2 + 2).toInt(16).toByte()
+      }
+      val spec = PBEKeySpec(password.toCharArray(), saltBytes, iterations, 256)
+      val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+      val derived = factory.generateSecret(spec).encoded
+      derived.joinToString("") { "%02x".format(it) }
     }
 
     AsyncFunction("consumePendingShakeEvent") {

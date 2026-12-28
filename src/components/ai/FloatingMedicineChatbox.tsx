@@ -75,7 +75,7 @@ export function FloatingMedicineChatbox() {
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const fabBottom = useMemo(
-    () => (isTabScreen ? 76 + insets.bottom : 20 + insets.bottom),
+    () => (isTabScreen ? 76 + insets.bottom : 18 + insets.bottom),
     [isTabScreen, insets.bottom]
   );
 

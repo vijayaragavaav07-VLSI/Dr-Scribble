@@ -255,6 +255,21 @@ export function subscribeToNativeCountdownEvents(handlers: {
   };
 }
 
+export async function deriveNativePbkdf2Sha256(
+  password: string,
+  saltHex: string,
+  iterations: number
+): Promise<string | null> {
+  if (Platform.OS !== 'android' || !NativeSos?.derivePbkdf2Sha256) {
+    return null;
+  }
+  try {
+    return await NativeSos.derivePbkdf2Sha256(password, saltHex, iterations);
+  } catch {
+    return null;
+  }
+}
+
 export function subscribeToServiceState(
   onChange: (running: boolean) => void
 ): () => void {

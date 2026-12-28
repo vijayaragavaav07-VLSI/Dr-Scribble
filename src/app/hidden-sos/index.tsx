@@ -128,6 +128,18 @@ export function formatDeliveryLabel(status: SOSDeliveryStatus): string {
   }
 }
 
+const GRID_CATEGORIES: {
+  id: SOSEmergencyCategory;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  iconColor: string;
+}[] = [
+  { id: 'fire', label: 'Fire', icon: 'flame', iconColor: '#EF4444' },
+  { id: 'robbery', label: 'Robbery', icon: 'shield', iconColor: '#3B82F6' },
+  { id: 'medical', label: 'Medical', icon: 'medkit', iconColor: '#22C55E' },
+  { id: 'unsafe', label: 'Unsafe', icon: 'eye', iconColor: '#EAB308' },
+];
+
 export default function HiddenSOSScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -151,6 +163,10 @@ export default function HiddenSOSScreen() {
   const [activeTab, setActiveTab] = useState<SOSTab>('home');
   const [selectedCategory, setSelectedCategory] =
     useState<SOSEmergencyCategory>('unknown');
+  const selectedCategoryRef = useRef<SOSEmergencyCategory>('unknown');
+  useEffect(() => {
+    selectedCategoryRef.current = selectedCategory;
+  }, [selectedCategory]);
 
   // 1-second hold state (shared by central SOS button & 4 category cards)
   const [holdTarget, setHoldTarget] = useState<SOSEmergencyCategory | 'center' | null>(
@@ -457,7 +473,7 @@ export default function HiddenSOSScreen() {
     };
   }, [activeTab]);
 
-  // Native status + shake/fall listeners + initial foreground location check
+  // Native status + shake/fall listeners + deferred foreground location check
   useEffect(() => {
     let mounted = true;
     const refreshStatus = async () => {
@@ -473,10 +489,10 @@ export default function HiddenSOSScreen() {
       ) {
         lastHandledShakeTsRef.current = autoPending.timestamp;
         if (autoPending.expired) {
-          void executeSosWorkflow(selectedCategory, autoPending.source);
+          void executeSosWorkflow(selectedCategoryRef.current, autoPending.source);
         } else {
           startCancellationCountdown(
-            selectedCategory,
+            selectedCategoryRef.current,
             autoPending.source,
             true
           );
@@ -491,30 +507,36 @@ export default function HiddenSOSScreen() {
         pending.timestamp > lastHandledShakeTsRef.current
       ) {
         lastHandledShakeTsRef.current = pending.timestamp;
-        startCancellationCountdown(selectedCategory, 'shake', true);
+        startCancellationCountdown(selectedCategoryRef.current, 'shake', true);
       }
     };
 
-    void refreshStatus();
-    void checkPendingTrigger();
+    // Defer native status & GPS lookup until after initial frame paints
+    const rafId = requestAnimationFrame(() => {
+      if (!mounted) return;
+      void refreshStatus();
+      void checkPendingTrigger();
 
-    if (sosSettings.locationSharingEnabled) {
-      void getLocationWithTimeout().then((loc) => {
-        if (!mounted) return;
-        setLocationLabel(
-          loc.latitude !== undefined && loc.longitude !== undefined
-            ? `${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)}`
-            : loc.reason ?? 'Location unavailable'
-        );
-      });
-    }
+      if (sosSettings.locationSharingEnabled) {
+        void getLocationWithTimeout().then((loc) => {
+          if (!mounted) return;
+          setLocationLabel(
+            loc.latitude !== undefined && loc.longitude !== undefined
+              ? `${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)}`
+              : loc.reason ?? 'Location unavailable'
+          );
+        });
+      } else {
+        setLocationLabel('Location sharing disabled');
+      }
+    });
 
     const unsubCountdown = subscribeToNativeCountdownEvents({
       onStarted: (payload) => {
         if (payload.timestamp > lastHandledShakeTsRef.current) {
           lastHandledShakeTsRef.current = payload.timestamp;
           startCancellationCountdown(
-            selectedCategory,
+            selectedCategoryRef.current,
             payload.source,
             true,
             payload.remainingSeconds
@@ -535,14 +557,14 @@ export default function HiddenSOSScreen() {
       onExpired: (payload) => {
         lastHandledShakeTsRef.current = payload.timestamp;
         setPendingTrigger(null);
-        void executeSosWorkflow(selectedCategory, payload.source);
+        void executeSosWorkflow(selectedCategoryRef.current, payload.source);
       },
     });
 
     const unsubShake = subscribeToNativeShake((payload) => {
       if (payload.timestamp > lastHandledShakeTsRef.current) {
         lastHandledShakeTsRef.current = payload.timestamp;
-        startCancellationCountdown(selectedCategory, 'shake', true);
+        startCancellationCountdown(selectedCategoryRef.current, 'shake', true);
       }
     });
     const unsubState = subscribeToServiceState((running) => {
@@ -557,13 +579,14 @@ export default function HiddenSOSScreen() {
 
     return () => {
       mounted = false;
+      cancelAnimationFrame(rafId);
       unsubCountdown();
       unsubShake();
       unsubState();
       appSub.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCategory, sosSettings.locationSharingEnabled]);
+  }, [sosSettings.locationSharingEnabled]);
 
   // Safe Foreground Shake Test
   useEffect(() => {
@@ -768,17 +791,7 @@ export default function HiddenSOSScreen() {
     Alert.alert(`Test Alert Preview → ${contact.name}`, preview);
   };
 
-  const gridCategories: {
-    id: SOSEmergencyCategory;
-    label: string;
-    icon: keyof typeof Ionicons.glyphMap;
-    iconColor: string;
-  }[] = [
-    { id: 'fire', label: 'Fire', icon: 'flame', iconColor: '#EF4444' },
-    { id: 'robbery', label: 'Robbery', icon: 'shield', iconColor: '#3B82F6' },
-    { id: 'medical', label: 'Medical', icon: 'medkit', iconColor: '#22C55E' },
-    { id: 'unsafe', label: 'Unsafe', icon: 'eye', iconColor: '#EAB308' },
-  ];
+  const gridCategories = GRID_CATEGORIES;
 
   return (
     <SafeAreaView

@@ -3,6 +3,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
 import * as Crypto from 'expo-crypto';
 
+import { deriveNativePbkdf2Sha256 } from '@/sos/native-sos-bridge';
 import type { SecretAccessConfig } from '@/types';
 
 const PBKDF2_ITERATIONS = 50_000;
@@ -27,6 +28,16 @@ export async function derivePasswordHash(
   saltHex: string,
   iterations = PBKDF2_ITERATIONS
 ): Promise<string> {
+  // Use native Android SecretKeyFactory when available (sub-5ms vs multi-second JS loop)
+  const nativeDerived = await deriveNativePbkdf2Sha256(
+    password,
+    saltHex,
+    iterations
+  );
+  if (nativeDerived && nativeDerived.length === PBKDF2_KEY_LEN * 2) {
+    return nativeDerived;
+  }
+
   const saltBytes = hexToBytes(saltHex);
   const derived = await pbkdf2Async(sha256, password, saltBytes, {
     c: iterations,

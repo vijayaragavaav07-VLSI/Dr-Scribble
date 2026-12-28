@@ -25,14 +25,35 @@ import {
   getMedicineTimelineForPatient,
   getPrescriptionsForPatient,
 } from '@/family/family-store';
+import { getRemindersForPatient } from '@/family/reminder-store';
 import { useFamilyState } from '@/family/use-family-state';
+import { useReminderState } from '@/family/use-reminder-state';
 import { useAppState } from '@/hooks/use-app-state';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { generatePrescriptionPdf, shareFileUri } from '@/scanner/pdf-export';
 import { Radii, Spacing, Typography } from '@/theme';
-import type { MedicineHistoryRecord, MedicineHistoryStatus } from '@/types';
+import type {
+  MedicineHistoryRecord,
+  MedicineHistoryStatus,
+  PatientRelationship,
+} from '@/types';
 
-type PatientTab = 'prescriptions' | 'timeline' | 'reminders';
+type PatientTab =
+  | 'overview'
+  | 'medicines'
+  | 'prescriptions'
+  | 'reminders'
+  | 'timeline';
+
+const RELATIONSHIPS: { id: PatientRelationship; label: string }[] = [
+  { id: 'self', label: 'Self' },
+  { id: 'father', label: 'Father' },
+  { id: 'mother', label: 'Mother' },
+  { id: 'child', label: 'Child' },
+  { id: 'grandfather', label: 'Grandfather' },
+  { id: 'grandmother', label: 'Grandmother' },
+  { id: 'custom', label: 'Custom' },
+];
 
 const STATUS_OPTIONS: { id: MedicineHistoryStatus; label: string }[] = [
   { id: 'active', label: 'Active' },
@@ -59,10 +80,13 @@ export default function PatientDetailScreen() {
     patients,
     defaultPatient,
     medicineHistory,
+    updatePatient,
+    deletePatient,
     addMedicineHistoryRecord,
     updateMedicineHistoryRecord,
     deleteMedicineHistoryRecord,
   } = useFamilyState();
+  const { reminders } = useReminderState();
   const router = useRouter();
 
   const patient = useMemo(
@@ -70,7 +94,23 @@ export default function PatientDetailScreen() {
     [patients, id]
   );
 
-  const [activeTab, setActiveTab] = useState<PatientTab>('timeline');
+  const [activeTab, setActiveTab] = useState<PatientTab>('overview');
+  const [timelineStatusFilter, setTimelineStatusFilter] = useState<
+    'all' | MedicineHistoryStatus
+  >('all');
+  const [timelineYearFilter, setTimelineYearFilter] = useState<string>('all');
+  const [expandedTimelineId, setExpandedTimelineId] = useState<string | null>(
+    null
+  );
+
+  // Edit patient modal state
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [pName, setPName] = useState('');
+  const [pRel, setPRel] = useState<PatientRelationship>('self');
+  const [pCustomRel, setPCustomRel] = useState('');
+  const [pDob, setPDob] = useState('');
+  const [pNotes, setPNotes] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
 
   // Medicine history modal state
   const [recordModalOpen, setRecordModalOpen] = useState(false);
@@ -97,6 +137,43 @@ export default function PatientDetailScreen() {
     if (!patient) return [];
     return getMedicineTimelineForPatient(medicineHistory, patient.id);
   }, [medicineHistory, patient]);
+
+  const patientReminders = useMemo(() => {
+    if (!patient) return [];
+    return getRemindersForPatient(reminders, patient.id);
+  }, [reminders, patient]);
+
+  const activeMedicines = useMemo(
+    () => patientTimeline.filter((m) => m.status === 'active'),
+    [patientTimeline]
+  );
+
+  const timelineYears = useMemo(() => {
+    const years = new Set<string>();
+    patientTimeline.forEach((item) => {
+      const y = item.startDate.slice(0, 4);
+      if (y) years.add(y);
+    });
+    return Array.from(years).sort((a, b) => b.localeCompare(a));
+  }, [patientTimeline]);
+
+  const filteredTimeline = useMemo(() => {
+    return patientTimeline.filter((item) => {
+      if (
+        timelineStatusFilter !== 'all' &&
+        item.status !== timelineStatusFilter
+      ) {
+        return false;
+      }
+      if (
+        timelineYearFilter !== 'all' &&
+        item.startDate.slice(0, 4) !== timelineYearFilter
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [patientTimeline, timelineStatusFilter, timelineYearFilter]);
 
   if (!patient) {
     return (
@@ -211,10 +288,83 @@ export default function PatientDetailScreen() {
     }
   };
 
+  const openProfileEditor = () => {
+    setPName(patient.name);
+    setPRel(patient.relationship);
+    setPCustomRel(patient.customRelationship ?? '');
+    setPDob(patient.dateOfBirth ?? '');
+    setPNotes(patient.notes ?? '');
+    setEditProfileOpen(true);
+  };
+
+  const handleSaveProfile = async () => {
+    if (!pName.trim()) {
+      Alert.alert('Name Required', 'Please enter the patient name.');
+      return;
+    }
+    if (pRel === 'custom' && !pCustomRel.trim()) {
+      Alert.alert('Relationship Required', 'Please enter a custom relationship.');
+      return;
+    }
+    setSavingProfile(true);
+    try {
+      await updatePatient(patient.id, {
+        name: pName,
+        relationship: pRel,
+        customRelationship: pCustomRel,
+        dateOfBirth: pDob,
+        notes: pNotes,
+      });
+      setEditProfileOpen(false);
+    } catch (err) {
+      Alert.alert(
+        'Save Failed',
+        err instanceof Error ? err.message : 'Unable to update patient profile.'
+      );
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleDeleteProfile = () => {
+    if (patient.isDefault || patients.length <= 1) {
+      Alert.alert(
+        'Cannot Delete',
+        'The default patient profile cannot be deleted.'
+      );
+      return;
+    }
+    Alert.alert(
+      'Delete Patient Profile',
+      `Remove ${patient.name} and their local medicine timeline? Saved prescription PDFs in the Document Library remain unless deleted there.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deletePatient(patient.id);
+              router.replace('/family');
+            } catch (err) {
+              Alert.alert(
+                'Delete Failed',
+                err instanceof Error ? err.message : 'Unable to delete profile.'
+              );
+            }
+          },
+        },
+      ]
+    );
+  };
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn}>
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityLabel="Go back"
+          style={styles.iconBtn}>
           <Ionicons name="arrow-back" size={22} color={colors.text} />
         </Pressable>
         <View style={{ flex: 1 }}>
@@ -226,6 +376,20 @@ export default function PatientDetailScreen() {
             {patient.dateOfBirth ? ` • DOB ${patient.dateOfBirth}` : ''}
           </Text>
         </View>
+        <Pressable
+          onPress={openProfileEditor}
+          accessibilityLabel="Edit patient profile"
+          style={styles.iconBtn}>
+          <Ionicons name="create-outline" size={20} color={colors.text} />
+        </Pressable>
+        {!patient.isDefault && patients.length > 1 && (
+          <Pressable
+            onPress={handleDeleteProfile}
+            accessibilityLabel="Delete patient profile"
+            style={styles.iconBtn}>
+            <Ionicons name="trash-outline" size={20} color={colors.error} />
+          </Pressable>
+        )}
         <Button
           title="Scan"
           onPress={() =>
@@ -238,22 +402,22 @@ export default function PatientDetailScreen() {
         />
       </View>
 
-      {/* Segmented Tabs */}
-      <View style={styles.tabRow}>
+      {/* Scrollable 5-Tab Bar */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={styles.tabRow}>
         {(
           [
-            {
-              key: 'timeline',
-              label: `Timeline (${patientTimeline.length})`,
-            },
+            { key: 'overview', label: 'Overview' },
+            { key: 'medicines', label: `Medicines (${activeMedicines.length})` },
             {
               key: 'prescriptions',
-              label: `Rx (${patientPrescriptions.length})`,
+              label: `Prescriptions (${patientPrescriptions.length})`,
             },
-            {
-              key: 'reminders',
-              label: 'Reminders',
-            },
+            { key: 'reminders', label: `Reminders (${patientReminders.length})` },
+            { key: 'timeline', label: `Timeline (${patientTimeline.length})` },
           ] as const
         ).map((tab) => {
           const active = activeTab === tab.key;
@@ -281,21 +445,176 @@ export default function PatientDetailScreen() {
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {patient.notes && (
-          <Card style={{ gap: 4 }}>
-            <Text style={[Typography.small, { color: colors.textSecondary }]}>
-              Patient Notes
-            </Text>
-            <Text style={[Typography.caption, { color: colors.text }]}>
-              {patient.notes}
-            </Text>
-          </Card>
-        )}
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}>
+        {activeTab === 'overview' ? (
+          <>
+            <Card style={{ gap: Spacing.sm }}>
+              <Text style={[Typography.h3, { color: colors.text }]}>
+                Patient Care Overview
+              </Text>
+              <View style={styles.overviewGrid}>
+                {[
+                  {
+                    label: 'Active Meds',
+                    value: activeMedicines.length,
+                    onPress: () => setActiveTab('medicines'),
+                  },
+                  {
+                    label: 'Reminders',
+                    value: patientReminders.length,
+                    onPress: () => setActiveTab('reminders'),
+                  },
+                  {
+                    label: 'Prescriptions',
+                    value: patientPrescriptions.length,
+                    onPress: () => setActiveTab('prescriptions'),
+                  },
+                  {
+                    label: 'Timeline',
+                    value: patientTimeline.length,
+                    onPress: () => setActiveTab('timeline'),
+                  },
+                ].map((stat) => (
+                  <Pressable
+                    key={stat.label}
+                    onPress={stat.onPress}
+                    style={[
+                      styles.overviewTile,
+                      {
+                        backgroundColor: colors.background,
+                        borderColor: colors.border,
+                      },
+                    ]}>
+                    <Text style={[Typography.h2, { color: colors.primary }]}>
+                      {stat.value}
+                    </Text>
+                    <Text style={[Typography.small, { color: colors.textSecondary }]}>
+                      {stat.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </Card>
 
-        {activeTab === 'reminders' ? (
+            {patient.notes && (
+              <Card style={{ gap: 4 }}>
+                <Text style={[Typography.small, { color: colors.textSecondary }]}>
+                  Patient Notes
+                </Text>
+                <Text style={[Typography.caption, { color: colors.text }]}>
+                  {patient.notes}
+                </Text>
+              </Card>
+            )}
+
+            <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
+              <Button
+                title="+ Add Medicine"
+                onPress={() => openRecordEditor()}
+                style={{ flex: 1 }}
+              />
+              <Button
+                title="+ Add Reminder"
+                variant="secondary"
+                onPress={() => setActiveTab('reminders')}
+                style={{ flex: 1 }}
+              />
+            </View>
+
+            <View style={styles.sectionHeader}>
+              <Text style={[Typography.h3, { color: colors.text }]}>
+                Active Medicines
+              </Text>
+              <Pressable onPress={() => setActiveTab('medicines')}>
+                <Text style={[Typography.small, { color: colors.primary, fontWeight: '700' }]}>
+                  View All
+                </Text>
+              </Pressable>
+            </View>
+
+            {activeMedicines.length === 0 ? (
+              <Card>
+                <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+                  No active medicines recorded for {patient.name}. Tap + Add Medicine or Scan a prescription.
+                </Text>
+              </Card>
+            ) : (
+              activeMedicines.slice(0, 4).map((m) => (
+                <Card key={m.id} style={styles.compactRowCard}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[Typography.bodyMedium, { color: colors.text }]}>
+                      {m.medicineName}
+                      {m.strength ? ` • ${m.strength}` : ''}
+                    </Text>
+                    <Text style={[Typography.small, { color: colors.textSecondary }]}>
+                      {[m.dosage, m.frequency].filter(Boolean).join(' • ') ||
+                        `Started ${m.startDate}`}
+                    </Text>
+                  </View>
+                  <Badge label="Active" tone="success" />
+                </Card>
+              ))
+            )}
+          </>
+        ) : activeTab === 'medicines' ? (
+          <>
+            <View style={styles.sectionHeader}>
+              <Text style={[Typography.h3, { color: colors.text }]}>
+                Patient Medicines
+              </Text>
+              <Button
+                title="+ Add Medicine"
+                onPress={() => openRecordEditor()}
+                style={{ minHeight: 36, paddingHorizontal: 12 }}
+              />
+            </View>
+
+            {patientTimeline.length === 0 ? (
+              <EmptyState
+                icon="medkit-outline"
+                title="No medicines logged"
+                description={`Add medicines manually or scan a prescription for ${patient.name}.`}
+                actionLabel="+ Add Medicine"
+                onAction={() => openRecordEditor()}
+              />
+            ) : (
+              patientTimeline.map((item) => (
+                <Card key={item.id} style={{ gap: 6 }}>
+                  <View style={styles.timelineTop}>
+                    <Text style={[Typography.bodyMedium, { color: colors.text, flex: 1 }]}>
+                      {item.medicineName}
+                      {item.strength ? ` • ${item.strength}` : ''}
+                    </Text>
+                    <Badge
+                      label={
+                        item.status.charAt(0).toUpperCase() + item.status.slice(1)
+                      }
+                      tone={statusTone(item.status)}
+                    />
+                    <Pressable
+                      onPress={() => openRecordEditor(item)}
+                      style={{ padding: 4 }}>
+                      <Ionicons
+                        name="create-outline"
+                        size={18}
+                        color={colors.textSecondary}
+                      />
+                    </Pressable>
+                  </View>
+                  <Text style={[Typography.small, { color: colors.textSecondary }]}>
+                    {[item.dosage, item.frequency, `Start ${item.startDate}`]
+                      .filter(Boolean)
+                      .join(' • ')}
+                  </Text>
+                </Card>
+              ))
+            )}
+          </>
+        ) : activeTab === 'reminders' ? (
           <PatientRemindersSection
             patient={patient}
             activeMedicines={patientTimeline}
@@ -304,7 +623,7 @@ export default function PatientDetailScreen() {
           <>
             <View style={styles.sectionHeader}>
               <Text style={[Typography.h3, { color: colors.text }]}>
-                Historical Medicine Timeline
+                Medicine Timeline
               </Text>
               <Pressable onPress={() => openRecordEditor()}>
                 <Text style={[Typography.bodyMedium, { color: colors.primary }]}>
@@ -315,14 +634,95 @@ export default function PatientDetailScreen() {
 
             <DisclaimerBanner
               tone="info"
-              text="Older dosage records are preserved separately so you can compare past and current prescriptions over time."
+              text="Historical dosage records are preserved separately. Tap any entry to expand details."
             />
 
-            {patientTimeline.length === 0 ? (
+            {/* Status & Date Filters */}
+            {patientTimeline.length > 0 && (
+              <View style={{ gap: 8 }}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 8 }}>
+                  {(
+                    [
+                      { id: 'all', label: 'All Statuses' },
+                      { id: 'active', label: 'Active' },
+                      { id: 'completed', label: 'Completed' },
+                      { id: 'discontinued', label: 'Discontinued' },
+                    ] as const
+                  ).map((st) => {
+                    const active = timelineStatusFilter === st.id;
+                    return (
+                      <Pressable
+                        key={st.id}
+                        onPress={() => setTimelineStatusFilter(st.id)}
+                        style={[
+                          styles.chip,
+                          {
+                            backgroundColor: active
+                              ? colors.primary
+                              : colors.surface,
+                            borderColor: active ? colors.primary : colors.border,
+                          },
+                        ]}>
+                        <Text
+                          style={[
+                            Typography.small,
+                            {
+                              color: active ? '#FFFFFF' : colors.text,
+                              fontWeight: '600',
+                            },
+                          ]}>
+                          {st.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+
+                {timelineYears.length > 1 && (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 8 }}>
+                    {['all', ...timelineYears].map((yr) => {
+                      const active = timelineYearFilter === yr;
+                      return (
+                        <Pressable
+                          key={yr}
+                          onPress={() => setTimelineYearFilter(yr)}
+                          style={[
+                            styles.chip,
+                            {
+                              backgroundColor: active
+                                ? colors.primarySoft
+                                : colors.surface,
+                              borderColor: active ? colors.primary : colors.border,
+                            },
+                          ]}>
+                          <Text
+                            style={[
+                              Typography.small,
+                              {
+                                color: active ? colors.primaryDark : colors.text,
+                              },
+                            ]}>
+                            {yr === 'all' ? 'All Years' : yr}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                )}
+              </View>
+            )}
+
+            {filteredTimeline.length === 0 ? (
               <EmptyState
                 icon="medkit-outline"
-                title="No medicine timeline yet"
-                description={`Scan a prescription for ${patient.name} or tap + Add Record to log past or current medicines.`}
+                title="No matching timeline entries"
+                description={`Scan a prescription for ${patient.name} or adjust filters to view medicine history.`}
                 actionLabel="Scan Prescription"
                 onAction={() =>
                   router.push({
@@ -332,13 +732,34 @@ export default function PatientDetailScreen() {
                 }
               />
             ) : (
-              patientTimeline.map((item) => {
-                const year = item.startDate.slice(0, 4);
+              filteredTimeline.map((item) => {
+                const expanded = expandedTimelineId === item.id;
                 return (
-                  <Card key={item.id} style={styles.timelineCard}>
-                    <View style={styles.timelineTop}>
-                      <View style={styles.yearRow}>
-                        <Badge label={year || 'Date'} tone="primary" />
+                  <Pressable
+                    key={item.id}
+                    onPress={() =>
+                      setExpandedTimelineId((prev) =>
+                        prev === item.id ? null : item.id
+                      )
+                    }>
+                    <Card style={styles.compactTimelineCard}>
+                      <View style={styles.timelineTop}>
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Text
+                            style={[Typography.bodyMedium, { color: colors.text }]}
+                            numberOfLines={1}>
+                            {item.medicineName}
+                            {item.strength ? ` • ${item.strength}` : ''}
+                          </Text>
+                          <Text
+                            style={[
+                              Typography.small,
+                              { color: colors.textSecondary },
+                            ]}>
+                            {item.startDate}
+                            {item.dosage ? ` • ${item.dosage}` : ''}
+                          </Text>
+                        </View>
                         <Badge
                           label={
                             item.status.charAt(0).toUpperCase() +
@@ -346,44 +767,64 @@ export default function PatientDetailScreen() {
                           }
                           tone={statusTone(item.status)}
                         />
-                      </View>
-                      <Pressable
-                        onPress={() => openRecordEditor(item)}
-                        style={{ padding: 4 }}>
                         <Ionicons
-                          name="create-outline"
-                          size={18}
-                          color={colors.textSecondary}
+                          name={expanded ? 'chevron-up' : 'chevron-down'}
+                          size={16}
+                          color={colors.textMuted}
                         />
-                      </Pressable>
-                    </View>
+                      </View>
 
-                    <Text style={[Typography.h3, { color: colors.text }]}>
-                      {item.medicineName}
-                      {item.strength ? ` • ${item.strength}` : ''}
-                    </Text>
-
-                    <Text style={[Typography.caption, { color: colors.textSecondary }]}>
-                      {[
-                        item.dosage ? `Dosage: ${item.dosage}` : null,
-                        item.frequency ? `Frequency: ${item.frequency}` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' • ') || 'Dosage/frequency not specified'}
-                    </Text>
-
-                    <Text style={[Typography.small, { color: colors.textSecondary }]}>
-                      Start: {item.startDate}
-                      {item.endDate ? `  •  End: ${item.endDate}` : ''}
-                      {item.prescribingDoctor ? `  •  Dr. ${item.prescribingDoctor}` : ''}
-                    </Text>
-
-                    {item.instructions && (
-                      <Text style={[Typography.small, { color: colors.text }]}>
-                        Instructions: {item.instructions}
-                      </Text>
-                    )}
-                  </Card>
+                      {expanded && (
+                        <View
+                          style={[
+                            styles.expandedDetails,
+                            { borderTopColor: colors.border },
+                          ]}>
+                          <Text
+                            style={[
+                              Typography.small,
+                              { color: colors.textSecondary },
+                            ]}>
+                            Frequency: {item.frequency || 'Not specified'}
+                          </Text>
+                          {item.endDate && (
+                            <Text
+                              style={[
+                                Typography.small,
+                                { color: colors.textSecondary },
+                              ]}>
+                              End Date: {item.endDate}
+                            </Text>
+                          )}
+                          {item.prescribingDoctor && (
+                            <Text
+                              style={[
+                                Typography.small,
+                                { color: colors.textSecondary },
+                              ]}>
+                              Doctor: Dr. {item.prescribingDoctor}
+                            </Text>
+                          )}
+                          {item.instructions && (
+                            <Text style={[Typography.small, { color: colors.text }]}>
+                              Instructions: {item.instructions}
+                            </Text>
+                          )}
+                          <Pressable
+                            onPress={() => openRecordEditor(item)}
+                            style={{ alignSelf: 'flex-start', paddingTop: 4 }}>
+                            <Text
+                              style={[
+                                Typography.small,
+                                { color: colors.primary, fontWeight: '700' },
+                              ]}>
+                              Edit / Save New Dose
+                            </Text>
+                          </Pressable>
+                        </View>
+                      )}
+                    </Card>
+                  </Pressable>
                 );
               })
             )}
@@ -660,6 +1101,127 @@ export default function PatientDetailScreen() {
           </ScrollView>
         </View>
       </Modal>
+      {/* Edit Patient Profile Modal */}
+      <Modal
+        visible={editProfileOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setEditProfileOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <ScrollView
+            contentContainerStyle={styles.modalScroll}
+            keyboardShouldPersistTaps="handled">
+            <View
+              style={[
+                styles.modalCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}>
+              <Text style={[Typography.h3, { color: colors.text }]}>
+                Edit Patient Profile
+              </Text>
+              <TextInput
+                value={pName}
+                onChangeText={setPName}
+                placeholder="Patient Name *"
+                placeholderTextColor={colors.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: colors.background,
+                    borderColor: colors.border,
+                    color: colors.text,
+                  },
+                ]}
+              />
+              <View style={styles.chipWrap}>
+                {RELATIONSHIPS.map((rel) => {
+                  const active = pRel === rel.id;
+                  return (
+                    <Pressable
+                      key={rel.id}
+                      onPress={() => setPRel(rel.id)}
+                      style={[
+                        styles.chip,
+                        {
+                          backgroundColor: active
+                            ? colors.primarySoft
+                            : colors.background,
+                          borderColor: active ? colors.primary : colors.border,
+                        },
+                      ]}>
+                      <Text
+                        style={[
+                          Typography.small,
+                          { color: active ? colors.primaryDark : colors.text },
+                        ]}>
+                        {rel.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {pRel === 'custom' && (
+                <TextInput
+                  value={pCustomRel}
+                  onChangeText={setPCustomRel}
+                  placeholder="Custom Relationship *"
+                  placeholderTextColor={colors.textMuted}
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: colors.background,
+                      borderColor: colors.border,
+                      color: colors.text,
+                    },
+                  ]}
+                />
+              )}
+              <TextInput
+                value={pDob}
+                onChangeText={setPDob}
+                placeholder="Date of Birth (YYYY-MM-DD)"
+                placeholderTextColor={colors.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: colors.background,
+                    borderColor: colors.border,
+                    color: colors.text,
+                  },
+                ]}
+              />
+              <TextInput
+                value={pNotes}
+                onChangeText={setPNotes}
+                placeholder="Patient notes (allergies, conditions)"
+                placeholderTextColor={colors.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: colors.background,
+                    borderColor: colors.border,
+                    color: colors.text,
+                  },
+                ]}
+              />
+              <View style={styles.modalActions}>
+                <Button
+                  title="Cancel"
+                  variant="outline"
+                  onPress={() => setEditProfileOpen(false)}
+                  style={{ flex: 1 }}
+                />
+                <Button
+                  title={savingProfile ? 'Saving...' : 'Save'}
+                  onPress={() => void handleSaveProfile()}
+                  disabled={savingProfile}
+                  style={{ flex: 1 }}
+                />
+              </View>
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -676,21 +1238,45 @@ const styles = StyleSheet.create({
   iconBtn: { padding: 6 },
   tabRow: {
     flexDirection: 'row',
-    gap: Spacing.sm,
+    gap: 8,
     paddingHorizontal: Spacing.base,
     paddingBottom: Spacing.sm,
   },
   tabBtn: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderRadius: Radii.md,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: Radii.pill,
     borderWidth: 1,
   },
   scrollContent: {
     padding: Spacing.base,
     gap: Spacing.md,
-    paddingBottom: Spacing.xxl,
+    paddingBottom: 96,
+  },
+  overviewGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  overviewTile: {
+    width: '48%',
+    padding: Spacing.sm,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  compactRowCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  compactTimelineCard: {
+    gap: 6,
+  },
+  expandedDetails: {
+    gap: 4,
+    paddingTop: Spacing.xs,
+    borderTopWidth: 1,
   },
   sectionHeader: {
     flexDirection: 'row',
