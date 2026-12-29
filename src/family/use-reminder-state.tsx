@@ -11,8 +11,7 @@ import { AppState } from 'react-native';
 import {
   buildReminderChannelId,
   DEFAULT_RINGTONE,
-  loadAdherenceLogs,
-  loadReminders,
+  loadReminderInitialData,
   saveAdherenceLogs,
   saveReminders,
 } from '@/family/reminder-store';
@@ -119,13 +118,12 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
     let mounted = true;
     (async () => {
       try {
-        const [loadedReminders, loadedLogs, pendingActions] = await Promise.all(
-          [
-            loadReminders(userId),
-            loadAdherenceLogs(userId),
-            consumePendingNativeReminderActions(),
-          ]
-        );
+        const [initialData, pendingActions] = await Promise.all([
+          loadReminderInitialData(userId),
+          consumePendingNativeReminderActions(),
+        ]);
+        const loadedReminders = initialData.reminders;
+        const loadedLogs = initialData.adherenceLogs;
         if (!mounted) return;
 
         let mergedLogs = loadedLogs;

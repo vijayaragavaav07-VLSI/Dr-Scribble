@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 
 import { SOS_CATEGORIES } from '@/sos/sos-constants';
+import { multiGetRaw, safeJsonParse } from '@/storage/storage-helpers';
 import type {
   EmergencyProfile,
   SecretAccessConfig,
@@ -73,16 +74,55 @@ async function writeSecureJson<T>(key: string, value: T | null): Promise<void> {
   await SecureStore.setItemAsync(key, JSON.stringify(value));
 }
 
-async function readAsyncJson<T>(key: string, fallback: T): Promise<T> {
-  try {
-    const raw = await AsyncStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
+const MAX_SOS_HISTORY_ITEMS = 100;
+const MAX_TRUSTED_CONTACTS = 4;
+
+export interface InitialSosData {
+  secretConfig: SecretAccessConfig | null;
+  sosSettings: SOSSettings;
+  contacts: TrustedContact[];
+  emergencyProfile: EmergencyProfile;
+  sosHistory: SOSEvent[];
 }
 
 export const SOSStore = {
+  loadInitialSosData: async (): Promise<InitialSosData> => {
+    const [secretConfig, emergencyProfile, rawAsync] = await Promise.all([
+      readSecureJson<SecretAccessConfig>(SECURE_KEYS.SECRET_CONFIG),
+      readSecureJson<EmergencyProfile>(SECURE_KEYS.EMERGENCY_PROFILE),
+      multiGetRaw([
+        ASYNC_KEYS.SOS_SETTINGS,
+        ASYNC_KEYS.TRUSTED_CONTACTS,
+        ASYNC_KEYS.SOS_HISTORY,
+      ]),
+    ]);
+    const parsedContacts = safeJsonParse<TrustedContact[]>(
+      rawAsync[ASYNC_KEYS.TRUSTED_CONTACTS],
+      []
+    );
+    const parsedHistory = safeJsonParse<SOSEvent[]>(
+      rawAsync[ASYNC_KEYS.SOS_HISTORY],
+      []
+    );
+    return {
+      secretConfig,
+      emergencyProfile: emergencyProfile ?? {},
+      sosSettings: {
+        ...DEFAULT_SOS_SETTINGS,
+        ...safeJsonParse<Partial<SOSSettings>>(
+          rawAsync[ASYNC_KEYS.SOS_SETTINGS],
+          {}
+        ),
+      },
+      contacts: Array.isArray(parsedContacts)
+        ? parsedContacts.slice(0, MAX_TRUSTED_CONTACTS)
+        : [],
+      sosHistory: Array.isArray(parsedHistory)
+        ? parsedHistory.slice(0, MAX_SOS_HISTORY_ITEMS)
+        : [],
+    };
+  },
+
   getSecretConfig: (): Promise<SecretAccessConfig | null> =>
     readSecureJson<SecretAccessConfig>(SECURE_KEYS.SECRET_CONFIG),
   setSecretConfig: (config: SecretAccessConfig | null): Promise<void> =>
@@ -93,20 +133,35 @@ export const SOSStore = {
   setEmergencyProfile: (profile: EmergencyProfile): Promise<void> =>
     writeSecureJson(SECURE_KEYS.EMERGENCY_PROFILE, profile),
 
-  getSosSettings: (): Promise<SOSSettings> =>
-    readAsyncJson<SOSSettings>(ASYNC_KEYS.SOS_SETTINGS, DEFAULT_SOS_SETTINGS),
+  getSosSettings: async (): Promise<SOSSettings> =>
+    safeJsonParse<SOSSettings>(
+      await AsyncStorage.getItem(ASYNC_KEYS.SOS_SETTINGS),
+      DEFAULT_SOS_SETTINGS
+    ),
   setSosSettings: (settings: SOSSettings): Promise<void> =>
     AsyncStorage.setItem(ASYNC_KEYS.SOS_SETTINGS, JSON.stringify(settings)),
 
-  getContacts: (): Promise<TrustedContact[]> =>
-    readAsyncJson<TrustedContact[]>(ASYNC_KEYS.TRUSTED_CONTACTS, []),
+  getContacts: async (): Promise<TrustedContact[]> =>
+    safeJsonParse<TrustedContact[]>(
+      await AsyncStorage.getItem(ASYNC_KEYS.TRUSTED_CONTACTS),
+      []
+    ),
   setContacts: (contacts: TrustedContact[]): Promise<void> =>
-    AsyncStorage.setItem(ASYNC_KEYS.TRUSTED_CONTACTS, JSON.stringify(contacts)),
+    AsyncStorage.setItem(
+      ASYNC_KEYS.TRUSTED_CONTACTS,
+      JSON.stringify(contacts.slice(0, MAX_TRUSTED_CONTACTS))
+    ),
 
-  getHistory: (): Promise<SOSEvent[]> =>
-    readAsyncJson<SOSEvent[]>(ASYNC_KEYS.SOS_HISTORY, []),
+  getHistory: async (): Promise<SOSEvent[]> =>
+    safeJsonParse<SOSEvent[]>(
+      await AsyncStorage.getItem(ASYNC_KEYS.SOS_HISTORY),
+      []
+    ),
   setHistory: (events: SOSEvent[]): Promise<void> =>
-    AsyncStorage.setItem(ASYNC_KEYS.SOS_HISTORY, JSON.stringify(events)),
+    AsyncStorage.setItem(
+      ASYNC_KEYS.SOS_HISTORY,
+      JSON.stringify(events.slice(0, MAX_SOS_HISTORY_ITEMS))
+    ),
 };
 
 export function buildSosAlertMessage(params: {
@@ -120,7 +175,8 @@ export function buildSosAlertMessage(params: {
   isTest?: boolean;
 }): string {
   const meta =
-    SOS_CATEGORIES.find((c) => c.id === params.category) ?? SOS_CATEGORIES[4];
+    SOS_CATEGORIES.find((c) => c.id === params.category) ??
+    SOS_CATEGORIES[SOS_CATEGORIES.length - 1];
   const locationLine =
     params.latitude !== undefined && params.longitude !== undefined
       ? `https://maps.google.com/?q=${params.latitude},${params.longitude}`

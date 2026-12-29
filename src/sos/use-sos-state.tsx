@@ -60,20 +60,17 @@ export function SOSProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let mounted = true;
     (async () => {
-      const [sec, settings, savedContacts, profile, history] = await Promise.all([
-        SOSStore.getSecretConfig(),
-        SOSStore.getSosSettings(),
-        SOSStore.getContacts(),
-        SOSStore.getEmergencyProfile(),
-        SOSStore.getHistory(),
-      ]);
-      if (!mounted) return;
-      setSecretConfig(sec);
-      setSosSettings({ ...DEFAULT_SOS_SETTINGS, ...settings });
-      setContacts(savedContacts);
-      setEmergencyProfile(profile);
-      setSosHistory(history);
-      setIsSosHydrated(true);
+      try {
+        const data = await SOSStore.loadInitialSosData();
+        if (!mounted) return;
+        setSecretConfig(data.secretConfig);
+        setSosSettings(data.sosSettings);
+        setContacts(data.contacts);
+        setEmergencyProfile(data.emergencyProfile);
+        setSosHistory(data.sosHistory);
+      } finally {
+        if (mounted) setIsSosHydrated(true);
+      }
     })();
     return () => {
       mounted = false;

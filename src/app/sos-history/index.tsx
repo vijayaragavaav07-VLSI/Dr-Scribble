@@ -80,7 +80,8 @@ export default function SOSHistoryScreen() {
         ) : (
           sosHistory.map((ev) => {
             const meta =
-              SOS_CATEGORIES.find((c) => c.id === ev.category) ?? SOS_CATEGORIES[4];
+              SOS_CATEGORIES.find((c) => c.id === ev.category) ??
+              SOS_CATEGORIES[SOS_CATEGORIES.length - 1];
             const summaryText =
               ev.customMessage ??
               `Event ${ev.id} | ${meta.name} | ${ev.timestamp} | Trigger: ${ev.triggerSource}`;

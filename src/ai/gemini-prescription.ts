@@ -1,5 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
 
+import { sanitizeBackendError } from '@/ai/ai-utils';
 import { parsePrescriptionText } from '@/ai/ocr-service';
 import { getSupabaseClient } from '@/backend/supabase-client';
 import { getPublicSupabaseConfig } from '@/backend/supabase-config';
@@ -229,25 +230,18 @@ export async function extractPrescriptionWithGemini(
         );
       }
       if (res.status >= 500) {
-        const sanitize = (val: string) =>
-          val
-            .replace(/AIza[0-9A-Za-z_-]+/g, '[REDACTED]')
-            .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]')
-            .trim()
-            .slice(0, 220);
-
         const parts: string[] = [];
         if (typeof json?.error === 'string' && json.error.trim()) {
-          parts.push(sanitize(json.error));
+          parts.push(sanitizeBackendError(json.error, 220));
         }
         if (typeof json?.geminiStatus === 'number') {
           parts.push(`geminiStatus=${json.geminiStatus}`);
         }
         if (typeof json?.model === 'string' && json.model.trim()) {
-          parts.push(`model=${sanitize(json.model)}`);
+          parts.push(`model=${sanitizeBackendError(json.model, 80)}`);
         }
         if (typeof json?.message === 'string' && json.message.trim()) {
-          parts.push(sanitize(json.message));
+          parts.push(sanitizeBackendError(json.message, 220));
         }
 
         const detail =

@@ -85,7 +85,7 @@ export function createEmptyChatSession(userId?: string): ChatSession {
     userId: userId?.trim() || 'local',
     title: 'New Medicine Chat',
     activeMedicine: null,
-    messages: [{ ...WELCOME_CHAT_MESSAGE, timestamp: now }],
+    messages: [],
     createdAt: now,
     updatedAt: now,
   };

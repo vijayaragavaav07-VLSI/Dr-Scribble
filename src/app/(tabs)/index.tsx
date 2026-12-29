@@ -1,8 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
-import React, { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useIsFocused, useRouter, useSegments } from 'expo-router';
+import React, { useEffect, useMemo, useRef } from 'react';
+import {
+  AppState,
+  type GestureResponderEvent,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  Vibration,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MEDICINE_DATABASE } from '@/ai/medicine-database';
@@ -18,14 +28,91 @@ import { useFamilyState } from '@/family/use-family-state';
 import { useReminderState } from '@/family/use-reminder-state';
 import { useAppState } from '@/hooks/use-app-state';
 import { useAppTheme } from '@/hooks/use-app-theme';
+import { DoubleTapDetector } from '@/sos/double-tap-detector';
 import { Radii, Spacing, Typography } from '@/theme';
 
 export default function HomeScreen() {
   const { colors } = useAppTheme();
-  const { user, strings, documents, favoriteMedicineIds } = useAppState();
+  const { user, strings, documents, favoriteMedicineIds, isAiChatOpen } =
+    useAppState();
   const { patients } = useFamilyState();
   const { reminders, adherenceLogs } = useReminderState();
   const router = useRouter();
+  const isFocused = useIsFocused();
+  const segments = useSegments();
+
+  const segmentList = segments as string[];
+  const isHomeRouteActive =
+    segmentList[0] === '(tabs)' &&
+    (!segmentList[1] || segmentList[1] === 'index');
+
+  const doubleTapRef = useRef(
+    new DoubleTapDetector({
+      maxIntervalMs: 400,
+      cooldownMs: 1200,
+    })
+  );
+  const openingSosRef = useRef(false);
+
+  useEffect(() => {
+    if (!isFocused || !isHomeRouteActive || isAiChatOpen) {
+      doubleTapRef.current.clearPending();
+    }
+    if (isFocused) {
+      openingSosRef.current = false;
+    }
+  }, [isFocused, isHomeRouteActive, isAiChatOpen]);
+
+  const canHandleHomeDoubleTap = () =>
+    isFocused &&
+    isHomeRouteActive &&
+    !isAiChatOpen &&
+    !openingSosRef.current &&
+    AppState.currentState === 'active';
+
+  const handleTouchStart = (e: GestureResponderEvent) => {
+    if (!canHandleHomeDoubleTap()) return;
+    doubleTapRef.current.onTouchStart({
+      x: e.nativeEvent.pageX,
+      y: e.nativeEvent.pageY,
+      timestamp: Date.now(),
+    });
+  };
+
+  const handleTouchEnd = (e: GestureResponderEvent) => {
+    if (!canHandleHomeDoubleTap()) {
+      doubleTapRef.current.clearPending();
+      return;
+    }
+    const triggered = doubleTapRef.current.onTouchEnd({
+      x: e.nativeEvent.pageX,
+      y: e.nativeEvent.pageY,
+      timestamp: Date.now(),
+    });
+    if (triggered) {
+      openingSosRef.current = true;
+      if (Platform.OS !== 'web') {
+        try {
+          Vibration.vibrate(25);
+        } catch {
+          // Ignore devices without vibrator support
+        }
+      }
+      router.push('/hidden-sos');
+      setTimeout(() => {
+        openingSosRef.current = false;
+      }, 1200);
+    }
+  };
+
+  const handleTouchCancel = () => {
+    doubleTapRef.current.onTouchCancel();
+  };
+
+  const runInteractiveAction = (action: () => void) => {
+    doubleTapRef.current.clearPending();
+    action();
+  };
 
   const familyTodaySummary = useMemo(() => {
     const todayItems = buildTodayFamilyReminders(
@@ -41,7 +128,11 @@ export default function HomeScreen() {
   const featuredMedicines = MEDICINE_DATABASE.slice(0, 4);
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchCancel}
+      style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
@@ -70,7 +161,11 @@ export default function HomeScreen() {
         <FadeSlideIn delay={30} duration={220}>
           <View style={styles.primaryActions}>
             <Pressable
-              onPress={() => router.push({ pathname: '/scanner', params: { mode: 'camera' } })}
+              onPress={() =>
+                runInteractiveAction(() =>
+                  router.push({ pathname: '/scanner', params: { mode: 'camera' } })
+                )
+              }
               style={({ pressed }) => [
                 styles.scanCard,
                 {
@@ -91,7 +186,11 @@ export default function HomeScreen() {
             </Pressable>
 
             <Pressable
-              onPress={() => router.push({ pathname: '/scanner', params: { mode: 'gallery' } })}
+              onPress={() =>
+                runInteractiveAction(() =>
+                  router.push({ pathname: '/scanner', params: { mode: 'gallery' } })
+                )
+              }
               style={({ pressed }) => [
                 styles.uploadCard,
                 {
@@ -120,31 +219,35 @@ export default function HomeScreen() {
             {strings.home.quickActions}
           </Text>
           <View style={styles.quickGrid}>
-            {[
-              {
-                label: 'Family Health',
-                icon: 'people-outline' as const,
-                onPress: () => router.push('/family'),
-              },
-              {
-                label: 'Medicine Search',
-                icon: 'search-outline' as const,
-                onPress: () => router.push('/(tabs)/tools'),
-              },
-              {
-                label: 'Image to PDF',
-                icon: 'document-outline' as const,
-                onPress: () => router.push('/(tabs)/tools'),
-              },
-              {
-                label: 'Favorites',
-                icon: 'heart-outline' as const,
-                onPress: () => router.push('/(tabs)/library'),
-              },
-            ].map((item) => (
+            {(
+              [
+                {
+                  label: 'Family Health',
+                  icon: 'people-outline' as const,
+                  route: '/family',
+                },
+                {
+                  label: 'Medicine Search',
+                  icon: 'search-outline' as const,
+                  route: '/(tabs)/tools',
+                },
+                {
+                  label: 'Image to PDF',
+                  icon: 'document-outline' as const,
+                  route: '/(tabs)/tools',
+                },
+                {
+                  label: 'Favorites',
+                  icon: 'heart-outline' as const,
+                  route: '/(tabs)/library',
+                },
+              ] as const
+            ).map((item) => (
               <Pressable
                 key={item.label}
-                onPress={item.onPress}
+                onPress={() =>
+                  runInteractiveAction(() => router.push(item.route))
+                }
                 style={({ pressed }) => [
                   styles.quickItem,
                   {
@@ -165,7 +268,7 @@ export default function HomeScreen() {
         </View>
 
         {/* Compact Family Health Overview Card */}
-        <Pressable onPress={() => router.push('/family')}>
+        <Pressable onPress={() => runInteractiveAction(() => router.push('/family'))}>
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
             <View
               style={[
@@ -199,7 +302,10 @@ export default function HomeScreen() {
             <Text style={[Typography.h3, { color: colors.text }]}>
               {strings.home.recentScans}
             </Text>
-            <Pressable onPress={() => router.push('/(tabs)/library')}>
+            <Pressable
+              onPress={() =>
+                runInteractiveAction(() => router.push('/(tabs)/library'))
+              }>
               <Text style={[Typography.captionMedium, { color: colors.primary }]}>
                 {strings.home.viewAll}
               </Text>
@@ -212,7 +318,9 @@ export default function HomeScreen() {
               title={strings.home.noScansTitle}
               description={strings.home.noScansDesc}
               actionLabel={strings.home.scanPrescription}
-              onAction={() => router.push('/scanner')}
+              onAction={() =>
+                runInteractiveAction(() => router.push('/scanner'))
+              }
             />
           ) : (
             <ScrollView
@@ -222,7 +330,9 @@ export default function HomeScreen() {
               {recentScans.map((doc) => (
                 <Pressable
                   key={doc.id}
-                  onPress={() => router.push('/(tabs)/library')}
+                  onPress={() =>
+                    runInteractiveAction(() => router.push('/(tabs)/library'))
+                  }
                   style={{ width: 170 }}>
                   <Card style={styles.recentCard}>
                     {doc.pages[0]?.imageUri ? (
@@ -285,7 +395,10 @@ export default function HomeScreen() {
             <Text style={[Typography.h3, { color: colors.text }]}>
               {strings.home.medicineInfo}
             </Text>
-            <Pressable onPress={() => router.push('/(tabs)/tools')}>
+            <Pressable
+              onPress={() =>
+                runInteractiveAction(() => router.push('/(tabs)/tools'))
+              }>
               <Text style={[Typography.captionMedium, { color: colors.primary }]}>
                 {strings.home.viewAll}
               </Text>
@@ -295,7 +408,9 @@ export default function HomeScreen() {
             {featuredMedicines.map((med) => (
               <Pressable
                 key={med.id}
-                onPress={() => router.push(`/medicine/${med.id}`)}>
+                onPress={() =>
+                  runInteractiveAction(() => router.push(`/medicine/${med.id}`))
+                }>
                 <Card style={styles.medRow}>
                   <View style={[styles.medIcon, { backgroundColor: colors.primarySoft }]}>
                     <Ionicons name="medkit-outline" size={20} color={colors.primary} />

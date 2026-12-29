@@ -8,6 +8,7 @@ import type { SecretAccessConfig } from '@/types';
 
 const PBKDF2_ITERATIONS = 50_000;
 const PBKDF2_KEY_LEN = 32;
+const MAX_PASSWORD_LENGTH = 128;
 
 function constantTimeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -51,6 +52,9 @@ export async function createSecretAccessConfig(
   gestureType: 'double_tap' | 'long_press',
   password: string
 ): Promise<SecretAccessConfig> {
+  if (!password.trim() || password.length > MAX_PASSWORD_LENGTH) {
+    throw new Error('Passcode must be non-empty and at most 128 characters.');
+  }
   const salt = await generateSalt();
   const passwordHash = await derivePasswordHash(password, salt, PBKDF2_ITERATIONS);
   return {
@@ -67,7 +71,12 @@ export async function verifySosPassword(
   inputPassword: string,
   config: SecretAccessConfig
 ): Promise<boolean> {
-  if (!inputPassword || !config.passwordHash || !config.passwordSalt) {
+  if (
+    !inputPassword ||
+    inputPassword.length > MAX_PASSWORD_LENGTH ||
+    !config.passwordHash ||
+    !config.passwordSalt
+  ) {
     return false;
   }
   if (config.kdf === 'pbkdf2-sha256') {

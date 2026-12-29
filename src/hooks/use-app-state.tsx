@@ -7,6 +7,7 @@ import React, {
   useState,
 } from 'react';
 
+import { clearMedicineGuideCache } from '@/ai/medicine-guide';
 import { getSupabaseClient } from '@/backend/supabase-client';
 import {
   DEFAULT_FOLDERS,
@@ -27,6 +28,8 @@ interface AppStateContextValue {
   documents: PrescriptionDocument[];
   folders: DocumentFolder[];
   favoriteMedicineIds: string[];
+  isAiChatOpen: boolean;
+  setIsAiChatOpen: (open: boolean) => void;
   completeOnboarding: () => Promise<void>;
   setUser: (user: LocalUserProfile | null) => Promise<void>;
   updateSettings: (partial: Partial<AppSettings>) => Promise<void>;
@@ -49,28 +52,30 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [documents, setDocumentsState] = useState<PrescriptionDocument[]>([]);
   const [folders, setFoldersState] = useState<DocumentFolder[]>(DEFAULT_FOLDERS);
   const [favoriteMedicineIds, setFavoriteMedicineIds] = useState<string[]>([]);
+  const [isAiChatOpen, setIsAiChatOpen] = useState(false);
 
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
-        const [onboarding, savedUser, savedSettings, savedDocs, savedFolders, favMeds] =
-          await Promise.all([
-            LocalStore.getOnboardingDone(),
-            LocalStore.getUser(),
-            LocalStore.getSettings(),
-            LocalStore.getDocuments(),
-            LocalStore.getFolders(),
-            LocalStore.getFavoriteMedicineIds(),
-          ]);
+        const initial = await LocalStore.loadInitialState();
         if (!mounted) return;
-        setHasCompletedOnboarding(onboarding);
-        setUserState(savedUser);
-        setSettingsState({ ...DEFAULT_SETTINGS, ...savedSettings });
-        setDocumentsState(savedDocs);
-        setFoldersState(savedFolders.length > 0 ? savedFolders : DEFAULT_FOLDERS);
-        setFavoriteMedicineIds(favMeds);
+        setHasCompletedOnboarding(initial.onboardingDone);
+        setUserState(initial.user);
+        setSettingsState(initial.settings);
+        setDocumentsState(initial.documents);
+        setFoldersState(initial.folders);
+        setFavoriteMedicineIds(initial.favoriteMedicineIds);
+      } catch {
+        // Fall back to default state on storage read error so splash never hangs
+      } finally {
+        if (mounted) {
+          setIsHydrated(true);
+        }
+      }
 
+      // Sync Supabase session asynchronously after UI is hydrated so network never blocks splash
+      try {
         const supabase = getSupabaseClient();
         if (supabase) {
           const { data } = await supabase.auth.getSession();
@@ -93,11 +98,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } catch {
-        // Fall back to default state on storage read error so splash never hangs
-      } finally {
-        if (mounted) {
-          setIsHydrated(true);
-        }
+        // Offline or Supabase unreachable; preserve locally hydrated session
       }
     })();
     return () => {
@@ -112,6 +113,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
+        clearMedicineGuideCache();
         setUserState(null);
         void LocalStore.setUser(null);
       } else if (session?.user) {
@@ -229,6 +231,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       documents,
       folders,
       favoriteMedicineIds,
+      isAiChatOpen,
+      setIsAiChatOpen,
       completeOnboarding,
       setUser,
       updateSettings,
@@ -249,6 +253,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       documents,
       folders,
       favoriteMedicineIds,
+      isAiChatOpen,
       completeOnboarding,
       setUser,
       updateSettings,

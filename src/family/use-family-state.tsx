@@ -9,8 +9,7 @@ import React, {
 
 import {
   createDefaultSelfProfile,
-  loadMedicineHistory,
-  loadPatients,
+  loadFamilyInitialData,
   saveMedicineHistory,
   savePatients,
 } from '@/family/family-store';
@@ -92,10 +91,8 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
 
     (async () => {
       try {
-        const [loadedPatients, loadedHistory] = await Promise.all([
-          loadPatients(userId, userName),
-          loadMedicineHistory(userId),
-        ]);
+        const { patients: loadedPatients, medicineHistory: loadedHistory } =
+          await loadFamilyInitialData(userId, userName);
         if (!mounted) return;
         setFamilyError(null);
         setPatients(loadedPatients);

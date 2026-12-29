@@ -39,6 +39,7 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { FadeSlideIn, TypingDots } from '@/components/ui/Motion';
+import { FloatingAiGreetingBubble } from '@/components/ai/FloatingAiGreetingBubble';
 import { useAppState } from '@/hooks/use-app-state';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { Radii, Shadows, Spacing, Typography } from '@/theme';
@@ -89,17 +90,43 @@ function ChatImageThumb({ uri }: { uri: string }) {
 
 export function FloatingMedicineChatbox() {
   const { colors } = useAppTheme();
-  const { user } = useAppState();
+  const { user, setIsAiChatOpen } = useAppState();
   const userId = user?.id;
   const segments = useSegments();
   const insets = useSafeAreaInsets();
 
-  const topSegment = segments[0] ?? '';
+  const segmentList = segments as string[];
+  const topSegment = segmentList[0] ?? '';
+  const secondSegment = segmentList[1] ?? '';
   const isHidden = EXCLUDED_SEGMENTS.has(topSegment);
   const isTabScreen = topSegment === '(tabs)';
+  const isHomeScreen =
+    isTabScreen && (secondSegment === '' || secondSegment === 'index');
 
   const [open, setOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [greetingVisible, setGreetingVisible] = useState(false);
+  const hasShownGreetingRef = useRef(false);
+
+  useEffect(() => {
+    setIsAiChatOpen(open || historyOpen);
+    return () => {
+      setIsAiChatOpen(false);
+    };
+  }, [open, historyOpen, setIsAiChatOpen]);
+
+  useEffect(() => {
+    if (!isHomeScreen || open || hasShownGreetingRef.current) {
+      return;
+    }
+    hasShownGreetingRef.current = true;
+    const showTimer = setTimeout(() => {
+      setGreetingVisible(true);
+    }, 350);
+    return () => {
+      clearTimeout(showTimer);
+    };
+  }, [isHomeScreen, open]);
 
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<string>('');
@@ -524,22 +551,37 @@ export function FloatingMedicineChatbox() {
   return (
     <>
       {!open && (
-        <Pressable
-          onPress={() => setOpen(true)}
-          accessibilityLabel="Open AI Medicine Chatbox"
-          style={({ pressed }) => [
-            styles.fab,
-            Shadows.scanFab,
-            {
-              bottom: fabBottom,
-              backgroundColor: colors.primary,
-              opacity: pressed ? 0.9 : 1,
-              transform: [{ scale: pressed ? 0.96 : 1 }],
-            },
-          ]}>
-          <Ionicons name="chatbubble-ellipses" size={20} color="#FFFFFF" />
-          <Text style={styles.fabLabel}>AI</Text>
-        </Pressable>
+        <>
+          <FloatingAiGreetingBubble
+            visible={greetingVisible && isHomeScreen}
+            bottomOffset={fabBottom + 56}
+            displayName={user?.name}
+            onDismiss={() => setGreetingVisible(false)}
+            onPress={() => {
+              setGreetingVisible(false);
+              setOpen(true);
+            }}
+          />
+          <Pressable
+            onPress={() => {
+              setGreetingVisible(false);
+              setOpen(true);
+            }}
+            accessibilityLabel="Open AI Medicine Chatbox"
+            style={({ pressed }) => [
+              styles.fab,
+              Shadows.scanFab,
+              {
+                bottom: fabBottom,
+                backgroundColor: colors.primary,
+                opacity: pressed ? 0.9 : 1,
+                transform: [{ scale: pressed ? 0.96 : 1 }],
+              },
+            ]}>
+            <Ionicons name="chatbubble-ellipses" size={20} color="#FFFFFF" />
+            <Text style={styles.fabLabel}>AI</Text>
+          </Pressable>
+        </>
       )}
 
       <Modal
@@ -748,7 +790,39 @@ export function FloatingMedicineChatbox() {
                   onContentSizeChange={() =>
                     scrollRef.current?.scrollToEnd({ animated: true })
                   }>
-                  {messages.map((msg) => {
+                  {!messages.some((m) => m.id !== 'welcome') &&
+                    !analyzingImage &&
+                    !sendingChat && (
+                      <FadeSlideIn offsetY={6} duration={180}>
+                        <View
+                          style={[
+                            styles.greetingBubble,
+                            {
+                              backgroundColor: colors.surface,
+                              borderColor: colors.border,
+                            },
+                          ]}>
+                          <View style={styles.greetingIcon}>
+                            <Ionicons
+                              name="sparkles"
+                              size={15}
+                              color={colors.primary}
+                            />
+                          </View>
+                          <Text
+                            style={[
+                              Typography.body,
+                              { color: colors.text, flex: 1, lineHeight: 21 },
+                            ]}>
+                            Hi! I&apos;m CareShield AI, your personal medicine assistant.
+                          </Text>
+                        </View>
+                      </FadeSlideIn>
+                    )}
+
+                  {messages
+                    .filter((m) => m.id !== 'welcome')
+                    .map((msg) => {
                     const isUser = msg.role === 'user';
                     return (
                       <FadeSlideIn key={msg.id} offsetY={8} duration={180}>
@@ -1093,6 +1167,25 @@ const styles = StyleSheet.create({
   chatScroll: {
     padding: Spacing.base,
     gap: Spacing.sm,
+  },
+  greetingBubble: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: Radii.lg,
+    borderWidth: 1,
+    alignSelf: 'flex-start',
+    maxWidth: '90%',
+  },
+  greetingIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: Radii.pill,
+    backgroundColor: 'rgba(13, 148, 136, 0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   bubble: {
     maxWidth: '88%',

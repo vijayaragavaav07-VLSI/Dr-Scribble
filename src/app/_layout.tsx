@@ -38,20 +38,21 @@ function RootNavigator() {
     return (
       <View style={splashStyles.container}>
         <StatusBar style="light" />
-        <Image
-          source={require('../../assets/images/splash-icon.png')}
-          style={splashStyles.logo}
-          contentFit="contain"
-        />
+        <View style={splashStyles.logoGlow}>
+          <Image
+            source={require('../../assets/images/splash-icon.png')}
+            style={splashStyles.logo}
+            contentFit="contain"
+          />
+        </View>
         <Text style={splashStyles.title}>CareShield AI</Text>
         <Text style={splashStyles.subtitle}>
           Smart Prescription & Family Health
         </Text>
-        <ActivityIndicator
-          size="small"
-          color="#2DD4BF"
-          style={{ marginTop: 18 }}
-        />
+        <View style={splashStyles.loadingPill}>
+          <ActivityIndicator size="small" color="#2DD4BF" />
+          <Text style={splashStyles.loadingText}>Securing workspace...</Text>
+        </View>
       </View>
     );
   }
@@ -94,14 +95,29 @@ const splashStyles = StyleSheet.create({
     justifyContent: 'center',
     padding: 24,
   },
+  logoGlow: {
+    width: 132,
+    height: 132,
+    borderRadius: 66,
+    backgroundColor: 'rgba(13, 148, 136, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(45, 212, 191, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+    shadowColor: '#14B8A6',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    elevation: 8,
+  },
   logo: {
     width: 112,
     height: 112,
-    marginBottom: 16,
   },
   title: {
     color: '#FFFFFF',
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: '700',
     letterSpacing: 0.4,
   },
@@ -109,6 +125,23 @@ const splashStyles = StyleSheet.create({
     color: '#94A3B8',
     fontSize: 14,
     marginTop: 6,
+  },
+  loadingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 22,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(45, 212, 191, 0.25)',
+  },
+  loadingText: {
+    color: '#CBD5E1',
+    fontSize: 12,
+    fontWeight: '600',
   },
 });
 

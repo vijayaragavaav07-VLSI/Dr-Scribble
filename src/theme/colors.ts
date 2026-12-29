@@ -97,6 +97,11 @@ export const SOSColors = {
     robbery: '#9333EA',
     medical: '#DC2626',
     unsafe: '#D97706',
+    road_accident: '#0D9488',
+    harassment: '#EF4444',
+    natural_disaster: '#3B82F6',
+    missing_person: '#EAB308',
+    other: '#14B8A6',
     unknown: '#2563EB',
   },
 } as const;

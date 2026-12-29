@@ -1,98 +1,128 @@
- <div align="center">
+<div align="center">
+
+<img src="assets/images/splash-icon.png" alt="CareShield AI Logo" width="118" />
 
 # CareShield AI
 
-### Intelligent Healthcare. Personal Safety. One Connected Experience.
+### Intelligent Healthcare · Personal Safety · One Connected Experience
 
-**An AI-powered Android application designed to simplify prescription understanding, medication management, and personal emergency safety.**
+**An AI-powered Android mobile application combining prescription scanning, family medication management, conversational medicine guidance, and discreet personal SOS safety.**
 
 <p>
-<img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" />
-<img src="https://img.shields.io/badge/AI-Google%20Gemini-8E75FF?style=for-the-badge&logo=google&logoColor=white" />
-<img src="https://img.shields.io/badge/Backend-Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" />
-<img src="https://img.shields.io/badge/Framework-React%20Native-61DAFB?style=for-the-badge&logo=react&logoColor=black" />
+  <a href="https://github.com/vijayaragavaav07-VLSI/Dr-Scribble/raw/main/download/CareShield-AI.apk">
+    <img src="https://img.shields.io/badge/⬇%20Download%20APK-v1.3.11%20(Build%2015)-0D9488?style=for-the-badge&logo=android&logoColor=white" alt="Download CareShield AI APK" />
+  </a>
+  <a href="https://github.com/vijayaragavaav07-VLSI/Dr-Scribble/releases">
+    <img src="https://img.shields.io/badge/Releases-v1.3.11-0284C7?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Releases" />
+  </a>
 </p>
 
 <p>
+  <img src="https://img.shields.io/badge/Platform-Android%207.0%2B%20(arm64)-3DDC84?style=flat-square&logo=android&logoColor=white" />
+  <img src="https://img.shields.io/badge/AI-Google%20Gemini-8E75FF?style=flat-square&logo=google&logoColor=white" />
+  <img src="https://img.shields.io/badge/Backend-Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white" />
+  <img src="https://img.shields.io/badge/Framework-React%20Native%20%2B%20Expo-61DAFB?style=flat-square&logo=react&logoColor=black" />
+  <img src="https://img.shields.io/badge/Native-Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white" />
+</p>
+
 <em>Built for KAIRŌS 2027 · Sathyabama Institute of Science and Technology</em>
-</p>
 
 </div>
 
 ---
 
-## ◈ The Vision
+## 📲 Download & Install (Android)
 
-Healthcare information should be easier to understand. Medication routines should be easier to manage. Personal safety should be accessible when it matters most.
+Install **CareShield AI** directly on your Android smartphone—no PC build setup required.
 
-**CareShield AI** brings these experiences together in a single Android application by combining artificial intelligence, mobile technologies, and secure cloud services.
+<div align="center">
 
-From understanding a prescription to organizing family medication schedules and activating emergency SOS assistance, CareShield AI is designed around everyday healthcare and personal safety needs.
+| Installer File | Version | Package ID | Architecture | Signing Certificate (SHA-256) |
+| :--- | :--- | :--- | :--- | :--- |
+| **[CareShield-AI.apk](https://github.com/vijayaragavaav07-VLSI/Dr-Scribble/raw/main/download/CareShield-AI.apk)** | `v1.3.11` (Build `15`) | `com.mediscan.ai` | `arm64-v8a` | `75d8c95de495d38ca0582ebe2a28d6c0fc6af497ee3d4bf0dc9cb95d120b766d` |
+
+</div>
+
+### Quick Phone Installation Steps
+
+1. **Download the Installer** — Tap **[Download CareShield AI v1.3.11 APK](https://github.com/vijayaragavaav07-VLSI/Dr-Scribble/raw/main/download/CareShield-AI.apk)** on your Android phone.
+2. **Open the APK File** — Tap the downloaded `CareShield-AI.apk` from your browser downloads or Files app.
+3. **Allow Installation** — If prompted by Android, enable *"Install unknown apps"* for your browser/file manager.
+4. **Launch CareShield AI** — Open the app and sign in (or continue in local mode) to start scanning prescriptions and organizing family health.
+
+<details>
+<summary><strong>Developer Install via ADB (PowerShell / Terminal)</strong></summary>
+
+```powershell
+adb install -r "download/CareShield-AI.apk"
+```
+
+</details>
 
 ---
 
-## ◈ Core Experiences
+## ◈ Why CareShield AI?
+
+Healthcare instructions are often handwritten and hard to decipher. Family medication schedules are easy to miss. And personal safety tools should be reachable in seconds when an emergency happens.
+
+**CareShield AI** unites these everyday needs into one cohesive, mobile-first Android application powered by **React Native**, **Kotlin Native Modules**, **Supabase**, and **Google Gemini AI**.
+
+---
+
+## ◈ Core Features
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-### ✦ AI Prescription Intelligence
+### ✦ AI Prescription Scanner
 
-Transform prescription images into structured, understandable medicine information.
+Turn handwritten or printed prescriptions into structured, editable medicine records.
 
-- Scan prescriptions using the camera or gallery.
-- Process prescription images with AI-powered extraction.
-- Use local OCR as a fallback.
-- Extract medicine names, dosage information, and relevant details.
-- Generate medicine guides with purpose, usage, timing, side effects, and precautions.
-- Support English and Tamil explanations.
-- Listen to medicine information through text-to-speech.
+- **Camera & Gallery Capture** with crop, rotate, contrast enhancement, grayscale, and multi-page support.
+- **Gemini AI Extraction** via secure Supabase Edge Function (`extract-prescription`) with confidence indicators.
+- **Local OCR Fallback** when offline or when cloud limits apply.
+- **English & Tamil** localization plus **Read Aloud** speech output.
+- **PDF & Image Export** from the Document Library.
 
 </td>
 <td width="50%" valign="top">
 
-### ✦ AI Medicine Guide
+### ✦ AI Medicine Guide & Full-Screen Chat
 
-A conversational assistant for medication-related information.
+Understand what each medicine does in clear, patient-friendly language.
 
-- Ask follow-up questions about medicines.
-- Analyze medicine images.
-- Get explanations of medicine purpose and usage.
-- Understand possible side effects and precautions.
-- Access a floating AI chat interface.
-- Receive responses through a secure Gemini-powered backend.
+- **Structured Medicine Cards** covering purpose, how it works, common side effects, precautions, timing schedule, and warning signs.
+- **Full-Screen AI Chatbox** with persistent conversation history and uploaded medicine photo previews.
+- **In-Memory Guide Cache** for instant repeat lookups.
+- **Compact Home AI Assistant** greeting popup for quick access.
 
-*AI-generated medicine information is educational and does not replace professional medical advice.*
+*AI output is educational only and never alters doses or replaces clinical advice.*
 
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 
-### ✦ Family Health Management
+### ✦ Family Health & Adherence
 
-Organize medication information for multiple family members.
+Organize care separately for every member of your household.
 
-- Create and manage patient profiles.
-- Support Self, Father, Mother, Children, and custom relationships.
-- Maintain patient-specific prescription histories.
-- Preserve chronological medicine records.
-- View healthcare information according to the selected patient.
+- **Patient Profiles** supporting Self, Father, Mother, Child, Grandfather, Grandmother, and custom relationships.
+- **Isolated Prescription Histories** and chronological medicine timelines (preserving historical dosage records).
+- **Daily Family Dashboard** showing Today's Taken, Pending, Skipped, and Snoozed counts.
 
 </td>
 <td width="50%" valign="top">
 
 ### ✦ Smart Medication Reminders
 
-Build a more organized medication routine.
+Never miss a scheduled dose—even across reboots.
 
-- Schedule medicine reminders.
-- Take, skip, or snooze reminder notifications.
-- Use independent reminder tones.
-- Track medication adherence.
-- Recover scheduled reminders after device reboot.
-- Handle time and timezone changes.
+- **Independent Per-Medicine Ringtones** via dedicated Android notification channels.
+- **Morning / Afternoon / Evening / Night / Custom** repeat schedules with start & end dates.
+- **Notification Actions**: *Taken*, *Skip*, and *Snooze* synced back to patient adherence logs.
+- **Reboot & Timezone Recovery** via native Kotlin `AlarmManager` & broadcast receivers.
 
 </td>
 </tr>
@@ -101,30 +131,28 @@ Build a more organized medication routine.
 
 ### ✦ Personal SOS Safety System
 
-A discreet emergency assistance experience.
+Discreet, multi-layered emergency assistance with built-in safeguards.
 
-- Configurable activation gesture.
-- Passcode-protected activation.
-- Safe Test Mode enabled by default.
-- Emergency categories such as Medical, Fire, Robbery, Unsafe, and Unknown.
-- Countdown with cancellation.
-- Native Android SMS integration.
-- SMS sent and delivery status tracking.
-- Local SOS history.
+- **9 Emergency Categories**: Fire, Robbery, Medical, Unsafe Situation, Road Accident, Harassment, Natural Disaster, Missing Person, and Other Emergency.
+- **Dual Access**:
+  - Configurable discreet Settings trigger with **PBKDF2-SHA256** passcode protection.
+  - **Double-Tap Anywhere on Home Screen** emergency shortcut with subtle haptic feedback to open SOS directly (never auto-sends SMS).
+- **1-Second Hold + 10s Cancellation Countdown** to prevent accidental triggers.
+- **Native Kotlin `SmsManager`** sending up to 4 trusted contacts with accurate `Pending`, `Sent`, `Delivered`, `Failed`, and `Delivery Unknown` tracking.
+- **Background Shake & Experimental Fall Detection** foreground service with Safe Test Mode **ON by default**.
 
 </td>
 <td width="50%" valign="top">
 
-### ✦ Device Thermal Monitoring
+### ✦ Device Thermal Monitor
 
-Monitor available Android device thermal information.
+Track Android hardware thermal conditions to spot overheating early.
 
-- Read Android thermal status.
-- Display thermal conditions such as Light, Moderate, Severe, Critical, Emergency, and Shutdown.
-- Access battery temperature where supported.
-- Present device overheating information through the application interface.
+- Reads **`PowerManager` Thermal Status** (*None, Light, Moderate, Severe, Critical, Emergency, Shutdown*).
+- Displays **Battery Temperature** (°C) from `BatteryManager` where supported.
+- Configurable overheating alert notifications with low battery overhead.
 
-*Device thermal monitoring is not a room or environmental temperature sensor.*
+*Monitors device hardware thermal state—not room or ambient temperature.*
 
 </td>
 </tr>
@@ -134,233 +162,115 @@ Monitor available Android device thermal information.
 
 ## ◈ System Architecture
 
-CareShield AI combines a native Android experience with cloud-based AI processing.
-
 ```mermaid
 flowchart TD
-    A["CareShield AI Android App"]
-    B["React Native + Expo Router"]
-    C["Native Android Kotlin Modules"]
-    D["Supabase Authentication"]
-    E["Supabase Edge Functions"]
-    F["Google Gemini AI"]
-    G["Supabase Database"]
-    H["Android SMS & Alarm APIs"]
-    I["Prescription Scanner"]
-    J["Medicine Guide & AI Chat"]
-    K["Family Health & Reminders"]
-    L["Personal SOS Safety"]
+    App["CareShield AI Android App (React Native + Expo Router)"]
+    UI["Home · Scanner · Library · Family · Reminders · Thermal · Hidden SOS"]
+    Native["Native Kotlin Module (modules/native-sos)"]
+    OS["Android APIs: SmsManager · AlarmManager · Sensors · PowerManager"]
+    Store["Local Encrypted & Batched Storage (SecureStore + AsyncStorage multiGet)"]
+    Auth["Supabase Auth (Email/Password JWT)"]
+    Edge["Supabase Edge Functions (extract-prescription · medicine-guide)"]
+    Gemini["Google Gemini AI"]
 
-    A --> B
-    B --> C
-    B --> I
-    B --> J
-    B --> K
-    B --> L
-    B --> D
-    D --> E
-    E --> F
-    E --> G
-    C --> H
+    App --> UI
+    UI --> Store
+    UI --> Native
+    Native --> OS
+    UI --> Auth
+    Auth --> Edge
+    Edge --> Gemini
 ```
 
-### How the system works
+---
 
-| Component | Responsibility |
-|---|---|
-| Android Application | Main user interface and application workflows |
-| React Native | Cross-platform UI development using TypeScript |
-| Kotlin Native Modules | Native Android functionality such as SMS integration |
-| Supabase Auth | User authentication and session management |
-| Supabase Edge Functions | Secure server-side AI processing |
-| Google Gemini | Prescription extraction and medicine information generation |
-| Supabase Database | Persistent cloud data storage |
+## ◈ Security & Performance Engineering
+
+- **Zero Client Secrets**: `GEMINI_API_KEY` and `service_role` credentials live strictly in Supabase Edge Function secrets—never in app code or source control.
+- **Authenticated Edge Functions**: Protected routes verify signed-in Supabase user JWTs and enforce strict `https://` endpoint validation plus rate limiting.
+- **Secret-Safe Error Sanitization**: Centralized backend error sanitizer redacts API keys, Bearer tokens, and JWT patterns before rendering UI messages.
+- **PBKDF2-SHA256 SOS Passcode**: Native Android `SecretKeyFactory` key derivation with unique per-user salts, constant-time comparison, and input length bounds.
+- **Fast Non-Blocking Startup**: Batched `AsyncStorage.multiGet` hydration renders the app UI immediately offline or online while syncing Supabase sessions asynchronously in the background.
+- **Safe by Default**: Safe Test Mode starts enabled by default so real SMS alerts are only sent when explicitly configured with user-approved `SEND_SMS` permissions.
 
 ---
 
 ## ◈ Technology Stack
 
-<table>
-<tr>
-<th>Layer</th>
-<th>Technology</th>
-</tr>
-<tr><td>Mobile Application</td><td>React Native, Expo</td></tr>
-<tr><td>Navigation</td><td>Expo Router</td></tr>
-<tr><td>Programming Languages</td><td>TypeScript, Kotlin</td></tr>
-<tr><td>Artificial Intelligence</td><td>Google Gemini</td></tr>
-<tr><td>Backend</td><td>Supabase Edge Functions, Deno</td></tr>
-<tr><td>Database</td><td>Supabase PostgreSQL</td></tr>
-<tr><td>Authentication</td><td>Supabase Auth</td></tr>
-<tr><td>Native Android APIs</td><td>SmsManager, AlarmManager, PowerManager, BatteryManager</td></tr>
-<tr><td>Prescription Processing</td><td>AI Extraction, OCR Fallback, Image Processing</td></tr>
-</table>
-
----
-
-## ◈ Security & Privacy
-
-Security is an essential part of CareShield AI's design.
-
-- **Authenticated backend requests:** Supabase Auth sessions and JWT verification are used for protected backend operations.
-- **Server-side AI processing:** Gemini API credentials are kept on the backend rather than exposed in the mobile application.
-- **Environment configuration:** Sensitive configuration files are excluded from source control.
-- **SOS passcode protection:** The SOS passcode uses PBKDF2-SHA256-based password derivation with salts.
-- **Rate limiting:** AI backend requests are protected by rate-limiting mechanisms.
-- **Controlled emergency activation:** Safe Test Mode and a configurable countdown help reduce accidental SOS activation.
-
-CareShield AI is a healthcare-support and personal-safety application. It does not replace medical professionals, emergency services, or clinical diagnosis.
+| Layer | Technologies |
+| :--- | :--- |
+| **Mobile App** | React Native, Expo SDK 58, TypeScript, Expo Router |
+| **Native Android** | Kotlin (`NativeSosModule`, `SOSShakeService`, `SOSFallDetector`, `MedicineReminderScheduler`, `ThermalMonitorHelper`) |
+| **Backend & AI** | Supabase Auth, Supabase Edge Functions (Deno), Google Gemini API |
+| **Local Storage** | `expo-secure-store`, `@react-native-async-storage/async-storage` (batched `multiGet`), `expo-file-system` |
+| **Device Capabilities** | `expo-camera`, `expo-location`, `expo-audio`, `expo-sensors`, `expo-speech`, `expo-print`, Android `SmsManager` & `AlarmManager` |
 
 ---
 
 ## ◈ Project Structure
 
 ```text
-CareShield-AI/
-│
-├── app/
-│   ├── index.tsx
-│   ├── onboarding/
-│   ├── auth/
-│   └── ...
-│
-├── components/
-│   ├── AI Medicine Chatbox
-│   ├── Prescription Scanner
-│   └── ...
-│
+Dr-Scribble/
+├── assets/                     # App icons, splash emblem, and AI mascot assets
+├── docs/                       # Project documentation & Android permission specs
+├── download/
+│   └── CareShield-AI.apk       # Signed Android release installer (v1.3.11)
 ├── modules/
-│   └── native-sos/
-│       └── android/
-│           └── src/
-│
-├── supabase/
-│   └── functions/
-│       ├── extract-prescription/
-│       └── medicine-guide/
-│
-├── assets/
-│
-├── android/
-│
-├── .env.example
-├── app.json
-├── package.json
-└── README.md
+│   └── native-sos/             # Custom Expo Module (Kotlin foreground service, SMS, alarms, thermal)
+├── plugins/                    # Expo Config Plugin wiring native SOS permissions & services
+├── src/
+│   ├── ai/                     # Gemini client, Medicine Guide cache, OCR fallback, chat store
+│   ├── app/                    # Expo Router screens (tabs, scanner, family, hidden-sos, temperature)
+│   ├── backend/                # Supabase client & strict HTTPS public config
+│   ├── components/             # Reusable UI, AI Chatbox, Greeting Bubble, Medicine Guide cards
+│   ├── family/                 # Family Health profiles, timelines, reminders & adherence tracking
+│   ├── hooks/                  # App state, theme & non-blocking hydration provider
+│   ├── scanner/                # Image preprocessing & PDF export utilities
+│   ├── sos/                    # PBKDF2 security, double-tap detector, SOS store & native bridge
+│   └── storage/                # Shared JSON helpers & batched local store
+└── supabase/
+    └── functions/              # Edge Functions (extract-prescription, medicine-guide) + retry tests
 ```
-
-*The structure above is a high-level overview. Exact file names may vary across development stages.*
 
 ---
 
-## ◈ Getting Started
+## ◈ Build From Source (Developers)
 
 ### Prerequisites
 
-Ensure the following tools are installed:
+- Node.js 20+ & npm
+- Java Development Kit (JDK 17+) & Android SDK
+- Supabase project with `GEMINI_API_KEY` secret configured
 
-- Node.js
-- npm
-- Android Studio
-- Android SDK
-- Java Development Kit
-- Expo CLI / Expo tooling
-- Supabase account
-
-### 1. Clone the repository
+### Setup
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd <YOUR_PROJECT_DIRECTORY>
-```
+# 1. Clone the repository
+git clone https://github.com/vijayaragavaav07-VLSI/Dr-Scribble.git
+cd Dr-Scribble
 
-### 2. Install dependencies
-
-```bash
+# 2. Install dependencies
 npm install
-```
 
-### 3. Configure environment variables
+# 3. Configure public environment variables
+cp .env.example .env
+# Edit .env with your EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY
 
-Create a `.env` file using `.env.example` as the reference.
+# 4. Run typecheck, lint, and tests
+npx @expo/agent-cli typecheck
+npx @expo/agent-cli lint
+node --test src/ai/ai-utils.test.mjs src/sos/double-tap-detector.test.mjs supabase/functions/_shared/gemini-retry.test.ts
 
-Add the required Supabase project URL and publishable key according to the project's environment configuration.
-
-```env
-EXPO_PUBLIC_SUPABASE_URL=your_supabase_project_url
-EXPO_PUBLIC_SUPABASE_ANON_KEY=your_supabase_publishable_key
-```
-
-Never place the Supabase `service_role` key or Gemini API key in frontend environment variables.
-
-### 4. Configure Supabase
-
-- Configure Supabase Authentication.
-- Set up the required database schema.
-- Configure the Edge Functions.
-- Add Gemini credentials as server-side secrets.
-- Deploy the required Edge Functions using the Supabase CLI or Dashboard.
-
-### 5. Run the application
-
-```bash
-npx expo start
-```
-
-For Android development:
-
-```bash
+# 5. Build and run on Android
 npx expo run:android
 ```
 
-*Native Android modules may require a development build rather than Expo Go.*
-
 ---
-
-## ◈ Project Highlights
-
-| Capability | Implementation |
-|---|---|
-| Prescription understanding | Gemini-powered extraction |
-| OCR fallback | Local OCR processing |
-| Medicine information | AI-generated structured guide |
-| Conversational medicine assistant | Floating AI chatbox |
-| Family healthcare | Multiple patient profiles |
-| Medication scheduling | Native Android reminders |
-| Adherence tracking | Reminder action history |
-| SOS emergency messaging | Kotlin and SmsManager |
-| SMS status tracking | Sent and delivery callbacks |
-| Thermal monitoring | Android thermal and battery APIs |
-| Secure AI backend | Supabase Edge Functions |
-
----
-
-## ◈ Development & Future Scope
-
-CareShield AI is designed to evolve through continued development.
-
-Potential future improvements include:
-
-- Enhanced prescription recognition accuracy.
-- More regional language support.
-- Improved accessibility.
-- More advanced medication adherence analytics.
-- Additional family healthcare features.
-- Enhanced emergency workflow testing.
-- Further UI and interaction refinements.
-
----
-
-## ◈ About the Project
-
-**CareShield AI** is an Android-first healthcare and personal safety application developed as part of the KAIRŌS 2027 hackathon at Sathyabama Institute of Science and Technology.
-
-The project explores how AI, mobile development, and native Android capabilities can be combined to build meaningful everyday healthcare and safety experiences.
 
 <div align="center">
 
 ### Built with intelligence. Designed for care. Developed for safety.
 
-**CareShield AI · KAIRŌS 2027 · Sathyabama**
+**CareShield AI · v1.3.11 (Build 15) · KAIRŌS 2027 · Sathyabama**
 
 </div>

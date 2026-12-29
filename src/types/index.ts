@@ -187,6 +187,11 @@ export type SOSEmergencyCategory =
   | 'robbery'
   | 'medical'
   | 'unsafe'
+  | 'road_accident'
+  | 'harassment'
+  | 'natural_disaster'
+  | 'missing_person'
+  | 'other'
   | 'unknown';
 
 export type SOSTriggerSource = 'manual' | 'category' | 'shake' | 'fall';

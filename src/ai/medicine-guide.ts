@@ -1,3 +1,4 @@
+import { sanitizeBackendError } from '@/ai/ai-utils';
 import { matchMedicineByName } from '@/ai/medicine-database';
 import { getSupabaseClient } from '@/backend/supabase-client';
 import { getPublicSupabaseConfig } from '@/backend/supabase-config';
@@ -41,12 +42,22 @@ export const SUGGESTED_MEDICINE_QUESTIONS = [
   'When should I contact a doctor?',
 ] as const;
 
-function sanitizeErr(val: string): string {
-  return val
-    .replace(/AIza[0-9A-Za-z_-]+/g, '[REDACTED]')
-    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]')
-    .trim()
-    .slice(0, 200);
+const MAX_GUIDE_CACHE_ENTRIES = 25;
+const guideSessionCache = new Map<string, MedicineGuideData>();
+
+export function clearMedicineGuideCache(): void {
+  guideSessionCache.clear();
+}
+
+function makeGuideCacheKey(med: ExtractedMedicine): string {
+  return [
+    med.name.trim().toLowerCase(),
+    med.brandName?.trim().toLowerCase() ?? '',
+    med.strength?.trim().toLowerCase() ?? '',
+    med.dosage?.trim().toLowerCase() ?? '',
+    med.route?.trim().toLowerCase() ?? '',
+    med.instructions?.trim().toLowerCase() ?? '',
+  ].join('|');
 }
 
 function buildLocalGuideFallback(
@@ -117,6 +128,12 @@ export async function fetchMedicineGuide(
         };
   }
 
+  const cacheKey = makeGuideCacheKey(med);
+  const cached = guideSessionCache.get(cacheKey);
+  if (cached) {
+    return { guide: cached };
+  }
+
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 25_000);
@@ -157,20 +174,30 @@ export async function fetchMedicineGuide(
           : res.status === 503
             ? 'AI service is temporarily busy. Please try again in a few minutes.'
             : json?.message
-              ? sanitizeErr(json.message)
+              ? sanitizeBackendError(json.message)
               : `Unable to load AI Medicine Guide (HTTP ${res.status}).`;
 
       const local = buildLocalGuideFallback(med, `${errMsg} Showing local reference.`);
       return local ? { guide: local } : { guide: null, error: errMsg };
     }
 
+    const resultGuide: MedicineGuideData = {
+      source: 'gemini',
+      medicineName: name,
+      brandName: med.brandName || null,
+      ...json.data,
+    };
+
+    if (guideSessionCache.size >= MAX_GUIDE_CACHE_ENTRIES) {
+      const oldestKey = guideSessionCache.keys().next().value;
+      if (oldestKey !== undefined) {
+        guideSessionCache.delete(oldestKey);
+      }
+    }
+    guideSessionCache.set(cacheKey, resultGuide);
+
     return {
-      guide: {
-        source: 'gemini',
-        medicineName: name,
-        brandName: med.brandName || null,
-        ...json.data,
-      },
+      guide: resultGuide,
     };
   } catch (err) {
     const reason =
@@ -274,7 +301,7 @@ export async function askMedicineChat(params: {
             : res.status === 503
               ? 'AI service is temporarily busy. Please try again in a few minutes.'
               : json?.message
-                ? sanitizeErr(json.message)
+                ? sanitizeBackendError(json.message)
                 : `Chat request failed (HTTP ${res.status}).`,
       };
     }

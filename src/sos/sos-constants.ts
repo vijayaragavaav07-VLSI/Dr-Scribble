@@ -50,6 +50,51 @@ export const SOS_CATEGORIES: SOSCategoryMeta[] = [
       'I am in an unsafe situation. Please check my location and contact me.',
   },
   {
+    id: 'road_accident',
+    name: 'Road Accident',
+    icon: 'car',
+    color: SOSColors.categories.road_accident,
+    eventType: 'ROAD_ACCIDENT_EMERGENCY',
+    defaultMessage:
+      'I am involved in or witnessed a serious road accident and need immediate help.',
+  },
+  {
+    id: 'harassment',
+    name: 'Harassment',
+    icon: 'hand-left',
+    color: SOSColors.categories.harassment,
+    eventType: 'HARASSMENT_EMERGENCY',
+    defaultMessage:
+      'I am facing harassment or feeling threatened and need immediate assistance.',
+  },
+  {
+    id: 'natural_disaster',
+    name: 'Natural Disaster',
+    icon: 'thunderstorm',
+    color: SOSColors.categories.natural_disaster,
+    eventType: 'NATURAL_DISASTER_EMERGENCY',
+    defaultMessage:
+      'I am caught in a natural disaster emergency. Please check my location and help.',
+  },
+  {
+    id: 'missing_person',
+    name: 'Missing Person',
+    icon: 'people',
+    color: SOSColors.categories.missing_person,
+    eventType: 'MISSING_PERSON_EMERGENCY',
+    defaultMessage:
+      'Urgent missing person alert. Please check this location and contact me immediately.',
+  },
+  {
+    id: 'other',
+    name: 'Other Emergency',
+    icon: 'help-buoy',
+    color: SOSColors.categories.other,
+    eventType: 'OTHER_EMERGENCY',
+    defaultMessage:
+      'I am in an urgent emergency and need immediate assistance.',
+  },
+  {
     id: 'unknown',
     name: 'Unknown Emergency',
     icon: 'warning',

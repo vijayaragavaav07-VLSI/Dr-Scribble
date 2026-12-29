@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { multiGetRaw, safeJsonParse } from '@/storage/storage-helpers';
 import type {
   AdherenceLog,
   MedicineReminder,
@@ -43,13 +44,28 @@ export function buildReminderChannelId(
   return `med_rem_${reminderId}_${suffix}`;
 }
 
+export async function loadReminderInitialData(userId?: string): Promise<{
+  reminders: MedicineReminder[];
+  adherenceLogs: AdherenceLog[];
+}> {
+  const rKey = remindersKey(userId);
+  const aKey = adherenceKey(userId);
+  const raw = await multiGetRaw([rKey, aKey]);
+
+  const parsedReminders = safeJsonParse<MedicineReminder[]>(raw[rKey], []);
+  const parsedLogs = safeJsonParse<AdherenceLog[]>(raw[aKey], []);
+  return {
+    reminders: Array.isArray(parsedReminders) ? parsedReminders : [],
+    adherenceLogs: Array.isArray(parsedLogs) ? parsedLogs : [],
+  };
+}
+
 export async function loadReminders(
   userId?: string
 ): Promise<MedicineReminder[]> {
   try {
     const raw = await AsyncStorage.getItem(remindersKey(userId));
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as MedicineReminder[];
+    const parsed = safeJsonParse<MedicineReminder[]>(raw, []);
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];

@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { multiGetRaw, safeJsonParse } from '@/storage/storage-helpers';
 import type {
   MedicineHistoryRecord,
   PatientProfile,
@@ -55,18 +56,40 @@ export function formatRelationshipLabel(
   }
 }
 
+export async function loadFamilyInitialData(
+  userId?: string,
+  defaultName?: string
+): Promise<{
+  patients: PatientProfile[];
+  medicineHistory: MedicineHistoryRecord[];
+}> {
+  const pKey = patientsKey(userId);
+  const hKey = historyKey(userId);
+  const raw = await multiGetRaw([pKey, hKey]);
+
+  const parsedPatients = safeJsonParse<PatientProfile[]>(raw[pKey], []);
+  let patients: PatientProfile[];
+  if (Array.isArray(parsedPatients) && parsedPatients.length > 0) {
+    patients = parsedPatients;
+  } else {
+    patients = [createDefaultSelfProfile(userId, defaultName)];
+    await savePatients(userId, patients);
+  }
+
+  const parsedHistory = safeJsonParse<MedicineHistoryRecord[]>(raw[hKey], []);
+  return {
+    patients,
+    medicineHistory: Array.isArray(parsedHistory) ? parsedHistory : [],
+  };
+}
+
 export async function loadPatients(
   userId?: string,
   defaultName?: string
 ): Promise<PatientProfile[]> {
   try {
     const raw = await AsyncStorage.getItem(patientsKey(userId));
-    if (!raw) {
-      const initial = [createDefaultSelfProfile(userId, defaultName)];
-      await savePatients(userId, initial);
-      return initial;
-    }
-    const parsed = JSON.parse(raw) as PatientProfile[];
+    const parsed = safeJsonParse<PatientProfile[]>(raw, []);
     if (!Array.isArray(parsed) || parsed.length === 0) {
       const initial = [createDefaultSelfProfile(userId, defaultName)];
       await savePatients(userId, initial);

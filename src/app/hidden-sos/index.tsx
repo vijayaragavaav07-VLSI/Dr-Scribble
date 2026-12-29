@@ -140,6 +140,24 @@ const GRID_CATEGORIES: {
   { id: 'unsafe', label: 'Unsafe', icon: 'eye', iconColor: '#EAB308' },
 ];
 
+const EXTRA_GRID_CATEGORIES: {
+  id: SOSEmergencyCategory;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  iconColor: string;
+}[] = [
+  { id: 'road_accident', label: 'Road Accident', icon: 'car', iconColor: '#14B8A6' },
+  { id: 'harassment', label: 'Harassment', icon: 'hand-left', iconColor: '#EF4444' },
+  {
+    id: 'natural_disaster',
+    label: 'Natural Disaster',
+    icon: 'thunderstorm',
+    iconColor: '#3B82F6',
+  },
+  { id: 'missing_person', label: 'Missing Person', icon: 'people', iconColor: '#EAB308' },
+  { id: 'other', label: 'Other Emergency', icon: 'help-buoy', iconColor: '#22C55E' },
+];
+
 export default function HiddenSOSScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -1032,6 +1050,70 @@ export default function HiddenSOSScreen() {
               </Text>
             </Pressable>
           </View>
+
+          {/* Additional Emergency Categories (Scrollable 2-Column Grid) */}
+          <View style={styles.extraSection}>
+            <View style={styles.extraHeaderRow}>
+              <Text style={[Typography.captionMedium, { color: SOSColors.textSecondary }]}>
+                MORE EMERGENCY CATEGORIES
+              </Text>
+              <Text style={[Typography.small, { color: SOSColors.textSecondary }]}>
+                Hold 1s to trigger
+              </Text>
+            </View>
+            <View style={styles.extraGrid}>
+              {EXTRA_GRID_CATEGORIES.map((cat, idx) => {
+                const isHolding = holdTarget === cat.id;
+                const isSelected = selectedCategory === cat.id;
+                const isFullRow = idx === EXTRA_GRID_CATEGORIES.length - 1;
+                return (
+                  <Pressable
+                    key={cat.id}
+                    onPressIn={() => beginHold(cat.id)}
+                    onPressOut={cancelHold}
+                    style={[
+                      isFullRow ? styles.extraCardFull : styles.extraCard,
+                      {
+                        backgroundColor: SOSColors.surface,
+                        borderColor: isHolding
+                          ? SOSColors.sosRedBright
+                          : isSelected
+                            ? cat.iconColor
+                            : SOSColors.border,
+                      },
+                    ]}>
+                    <Ionicons name={cat.icon} size={24} color={cat.iconColor} />
+                    <View
+                      style={
+                        isFullRow ? { flex: 1 } : { alignItems: 'center', gap: 2 }
+                      }>
+                      <Text
+                        style={[
+                          Typography.bodyMedium,
+                          {
+                            color: SOSColors.text,
+                            fontWeight: '700',
+                            textAlign: isFullRow ? 'left' : 'center',
+                          },
+                        ]}
+                        numberOfLines={2}>
+                        {cat.label}
+                      </Text>
+                    </View>
+                    <Text
+                      style={[
+                        Typography.small,
+                        { color: SOSColors.textSecondary, letterSpacing: 0.5 },
+                      ]}>
+                      {isHolding
+                        ? `${Math.round(holdProgress * 100)}%`
+                        : 'HOLD 1s'}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
         </ScrollView>
       )}
 
@@ -1085,7 +1167,7 @@ export default function HiddenSOSScreen() {
               sosHistory.map((ev) => {
                 const meta =
                   SOS_CATEGORIES.find((c) => c.id === ev.category) ??
-                  SOS_CATEGORIES[4];
+                  SOS_CATEGORIES[SOS_CATEGORIES.length - 1];
                 return (
                   <View key={ev.id} style={styles.darkCard}>
                     <View style={styles.eventTop}>
@@ -1686,6 +1768,17 @@ export default function HiddenSOSScreen() {
       <Modal visible={pendingTrigger !== null} transparent animationType="fade">
         <View style={styles.modalBackdrop}>
           <View style={[styles.countdownCard, { backgroundColor: SOSColors.surface }]}>
+            {pendingTrigger && (() => {
+              const catMeta =
+                SOS_CATEGORIES.find((c) => c.id === pendingTrigger.category) ??
+                SOS_CATEGORIES[SOS_CATEGORIES.length - 1];
+              return (
+                <View style={[styles.catBadge, { backgroundColor: catMeta.color }]}>
+                  <Ionicons name={catMeta.icon} size={13} color="#FFFFFF" />
+                  <Text style={styles.catBadgeText}>{catMeta.name}</Text>
+                </View>
+              );
+            })()}
             <Text style={[Typography.h2, { color: SOSColors.text, textAlign: 'center' }]}>
               Possible emergency detected. SOS will be sent in {countdownLeft} seconds.
             </Text>
@@ -1937,6 +2030,45 @@ const styles = StyleSheet.create({
     borderRadius: Radii.md,
     borderWidth: 1,
     borderColor: SOSColors.border,
+  },
+  extraSection: {
+    gap: Spacing.sm,
+    marginTop: 4,
+  },
+  extraHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 2,
+  },
+  extraGrid: {
+    width: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 10,
+  },
+  extraCard: {
+    width: '48.2%',
+    minHeight: 112,
+    borderRadius: Radii.lg,
+    borderWidth: 1.5,
+    paddingHorizontal: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  extraCardFull: {
+    width: '100%',
+    minHeight: 68,
+    borderRadius: Radii.lg,
+    borderWidth: 1.5,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
   tabHeader: {
     flexDirection: 'row',
