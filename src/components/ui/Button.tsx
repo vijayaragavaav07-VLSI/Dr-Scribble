@@ -66,7 +66,8 @@ export function Button({
           backgroundColor,
           borderColor,
           borderWidth: variant === 'outline' ? 1.5 : 0,
-          opacity: isDisabled ? 0.55 : pressed ? 0.85 : 1,
+          opacity: isDisabled ? 0.55 : pressed ? 0.88 : 1,
+          transform: [{ scale: !isDisabled && pressed ? 0.98 : 1 }],
         },
         style,
       ]}>

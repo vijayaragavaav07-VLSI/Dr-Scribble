@@ -2,9 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useSegments } from 'expo-router';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Modal,
@@ -16,17 +15,31 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 
+import {
+  createEmptyChatSession,
+  generateChatTitle,
+  loadChatSessions,
+  makeChatId,
+  persistChatImageLocally,
+  saveChatSessions,
+  type ChatSession,
+  type StoredChatMessage,
+} from '@/ai/chat-history-store';
 import { extractPrescriptionWithGemini } from '@/ai/gemini-prescription';
 import { matchMedicineByName } from '@/ai/medicine-database';
 import {
   askMedicineChat,
   fetchMedicineGuide,
-  type MedicineChatMessage,
 } from '@/ai/medicine-guide';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { FadeSlideIn, TypingDots } from '@/components/ui/Motion';
+import { useAppState } from '@/hooks/use-app-state';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { Radii, Shadows, Spacing, Typography } from '@/theme';
 import type { ExtractedMedicine } from '@/types';
@@ -46,8 +59,38 @@ const QUICK_QUESTIONS = [
   'What precautions should I know?',
 ];
 
+function ChatImageThumb({ uri }: { uri: string }) {
+  const [missing, setMissing] = useState(false);
+
+  if (missing) {
+    return (
+      <View
+        style={[
+          styles.missingImageBox,
+          { backgroundColor: 'rgba(255,255,255,0.16)' },
+        ]}>
+        <Ionicons name="image-outline" size={16} color="#FFFFFF" />
+        <Text style={[Typography.small, { color: '#FFFFFF' }]}>
+          Image unavailable
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <Image
+      source={{ uri }}
+      style={styles.msgImage}
+      contentFit="cover"
+      onError={() => setMissing(true)}
+    />
+  );
+}
+
 export function FloatingMedicineChatbox() {
   const { colors } = useAppTheme();
+  const { user } = useAppState();
+  const userId = user?.id;
   const segments = useSegments();
   const insets = useSafeAreaInsets();
 
@@ -56,23 +99,125 @@ export function FloatingMedicineChatbox() {
   const isTabScreen = topSegment === '(tabs)';
 
   const [open, setOpen] = useState(false);
-  const [activeMedicine, setActiveMedicine] = useState<ExtractedMedicine | null>(
-    null
-  );
+  const [historyOpen, setHistoryOpen] = useState(false);
+
+  const [sessions, setSessions] = useState<ChatSession[]>([]);
+  const [currentSessionId, setCurrentSessionId] = useState<string>('');
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [analyzingImage, setAnalyzingImage] = useState(false);
   const [sendingChat, setSendingChat] = useState(false);
   const [question, setQuestion] = useState('');
-  const [messages, setMessages] = useState<MedicineChatMessage[]>([
-    {
-      id: 'welcome',
-      role: 'assistant',
-      text: 'Ask a medicine question or capture/upload a medicine label or prescription photo to inspect its details safely.',
-      safetyReminder:
-        'Educational only — never change or stop prescribed medicine without consulting a doctor or pharmacist.',
-    },
-  ]);
+
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+
+  // Load user-scoped chat sessions whenever user changes
+  useEffect(() => {
+    let mounted = true;
+    void loadChatSessions(userId).then((loaded) => {
+      if (!mounted) return;
+      if (loaded.length > 0) {
+        setSessions(loaded);
+        setCurrentSessionId(loaded[0].id);
+      } else {
+        const fresh = createEmptyChatSession(userId);
+        setSessions([fresh]);
+        setCurrentSessionId(fresh.id);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [userId]);
+
+  const currentSession = useMemo(
+    () =>
+      sessions.find((s) => s.id === currentSessionId) ??
+      sessions[0] ??
+      createEmptyChatSession(userId),
+    [sessions, currentSessionId, userId]
+  );
+
+  const messages = currentSession.messages;
+  const activeMedicine = currentSession.activeMedicine;
+
+  const commitSessionUpdate = useCallback(
+    (
+      sessionId: string,
+      updater: (session: ChatSession) => ChatSession
+    ) => {
+      setSessions((prev) => {
+        const exists = prev.some((s) => s.id === sessionId);
+        const base = exists ? prev : [currentSession, ...prev];
+        const next = base
+          .map((s) => (s.id === sessionId ? updater(s) : s))
+          .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+        void saveChatSessions(userId, next);
+        return next;
+      });
+    },
+    [currentSession, userId]
+  );
+
+  const handleNewChat = () => {
+    const fresh = createEmptyChatSession(userId);
+    setSessions((prev) => {
+      const next = [fresh, ...prev];
+      void saveChatSessions(userId, next);
+      return next;
+    });
+    setCurrentSessionId(fresh.id);
+    setPreviewUri(null);
+    setHistoryOpen(false);
+  };
+
+  const handleDeleteSession = (session: ChatSession) => {
+    Alert.alert(
+      'Delete Conversation',
+      `Delete "${session.title}" from chat history?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            setSessions((prev) => {
+              const remaining = prev.filter((s) => s.id !== session.id);
+              const next =
+                remaining.length > 0
+                  ? remaining
+                  : [createEmptyChatSession(userId)];
+              if (currentSessionId === session.id) {
+                setCurrentSessionId(next[0].id);
+              }
+              void saveChatSessions(userId, next);
+              return next;
+            });
+          },
+        },
+      ]
+    );
+  };
+
+  const handleClearAllHistory = () => {
+    Alert.alert(
+      'Clear All Chat History',
+      'Delete all saved AI Medicine Chat conversations and image previews?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear All',
+          style: 'destructive',
+          onPress: () => {
+            const fresh = createEmptyChatSession(userId);
+            setSessions([fresh]);
+            setCurrentSessionId(fresh.id);
+            void saveChatSessions(userId, [fresh]);
+            setHistoryOpen(false);
+          },
+        },
+      ]
+    );
+  };
 
   const fabBottom = useMemo(
     () => (isTabScreen ? 76 + insets.bottom : 18 + insets.bottom),
@@ -126,44 +271,64 @@ export function FloatingMedicineChatbox() {
     }
   };
 
-  const handleAnalyzeImage = async () => {
-    if (!previewUri || analyzingImage) return;
+  const handleAnalyzeImage = async (retryImageUri?: string) => {
+    const sourceUri = retryImageUri ?? previewUri;
+    if (!sourceUri || analyzingImage) return;
     setAnalyzingImage(true);
-    const imageToAnalyze = previewUri;
-    setPreviewUri(null);
+    if (!retryImageUri) {
+      setPreviewUri(null);
+    }
 
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: `user-img-${Date.now()}`,
+    const sessionId = currentSession.id;
+    const durableUri = retryImageUri
+      ? retryImageUri
+      : await persistChatImageLocally(sourceUri);
+    const nowIso = new Date().toISOString();
+
+    if (!retryImageUri) {
+      const userImgMsg: StoredChatMessage = {
+        id: makeChatId('user-img'),
         role: 'user',
         text: 'Uploaded a medicine / prescription image for analysis.',
-      },
-    ]);
+        imageUri: durableUri,
+        timestamp: nowIso,
+      };
+      commitSessionUpdate(sessionId, (s) => ({
+        ...s,
+        title:
+          s.title === 'New Medicine Chat'
+            ? generateChatTitle(userImgMsg.text, true)
+            : s.title,
+        messages: [...s.messages, userImgMsg],
+        updatedAt: nowIso,
+      }));
+    }
 
     try {
-      const extraction = await extractPrescriptionWithGemini(imageToAnalyze);
+      const extraction = await extractPrescriptionWithGemini(durableUri);
       const identified = extraction.medicines.find(
         (m) => m.name.trim().length > 0
       );
 
       if (!identified) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `ai-unclear-${Date.now()}`,
-            role: 'assistant',
-            isUncertain: true,
-            seekDoctorAdvice: true,
-            text:
-              extraction.statusMessage ||
-              'Unable to identify the medicine confidently from this image. Please take a clearer photo or type the medicine name directly.',
-          },
-        ]);
+        const unclearMsg: StoredChatMessage = {
+          id: makeChatId('ai-unclear'),
+          role: 'assistant',
+          isUncertain: true,
+          seekDoctorAdvice: true,
+          timestamp: new Date().toISOString(),
+          text:
+            extraction.statusMessage ||
+            'Unable to identify the medicine confidently from this image. Please take a clearer photo or type the medicine name directly.',
+        };
+        commitSessionUpdate(sessionId, (s) => ({
+          ...s,
+          messages: [...s.messages, unclearMsg],
+          updatedAt: unclearMsg.timestamp,
+        }));
         return;
       }
 
-      setActiveMedicine(identified);
       const guideRes = await fetchMedicineGuide(identified);
       const guide = guideRes.guide;
 
@@ -184,7 +349,11 @@ export function FloatingMedicineChatbox() {
         if (guide.whyDoctorMightPrescribe) {
           lines.push(`Why prescribed: ${guide.whyDoctorMightPrescribe}`);
         }
-        if (identified.frequency || identified.instructions || guide.foodInstructions) {
+        if (
+          identified.frequency ||
+          identified.instructions ||
+          guide.foodInstructions
+        ) {
           lines.push(
             `Timing / Usage: ${[
               identified.frequency,
@@ -209,51 +378,82 @@ export function FloatingMedicineChatbox() {
         lines.push(guideRes.error);
       }
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `ai-guide-${Date.now()}`,
-          role: 'assistant',
-          text: lines.join('\n\n'),
-          isUncertain:
-            identified.needsManualVerification || Boolean(guide?.isUncertain),
-          safetyReminder:
-            'You can ask follow-up questions below. Always verify with a doctor or pharmacist.',
-        },
-      ]);
+      const replyMsg: StoredChatMessage = {
+        id: makeChatId('ai-guide'),
+        role: 'assistant',
+        text: lines.join('\n\n'),
+        timestamp: new Date().toISOString(),
+        isUncertain:
+          identified.needsManualVerification || Boolean(guide?.isUncertain),
+        safetyReminder:
+          'You can ask follow-up questions below. Always verify with a doctor or pharmacist.',
+      };
+
+      commitSessionUpdate(sessionId, (s) => ({
+        ...s,
+        title:
+          s.title === 'New Medicine Chat' || s.title === 'Medicine Photo Analysis'
+            ? identified.name
+            : s.title,
+        activeMedicine: identified,
+        messages: [...s.messages, replyMsg],
+        updatedAt: replyMsg.timestamp,
+      }));
     } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `ai-err-${Date.now()}`,
-          role: 'assistant',
-          isUncertain: true,
-          text:
-            err instanceof Error
-              ? err.message
-              : 'Unable to analyze medicine image right now.',
-        },
-      ]);
+      const errMsg: StoredChatMessage = {
+        id: makeChatId('ai-err'),
+        role: 'assistant',
+        isUncertain: true,
+        failed: true,
+        retryImageUri: durableUri,
+        timestamp: new Date().toISOString(),
+        text:
+          err instanceof Error
+            ? err.message
+            : 'Unable to analyze medicine image right now.',
+      };
+      commitSessionUpdate(sessionId, (s) => ({
+        ...s,
+        messages: [...s.messages, errMsg],
+        updatedAt: errMsg.timestamp,
+      }));
     } finally {
       setAnalyzingImage(false);
     }
   };
 
-  const handleSendQuestion = async (overrideText?: string) => {
+  const handleSendQuestion = async (
+    overrideText?: string,
+    isRetry = false
+  ) => {
     const q = (overrideText ?? question).trim();
     if (!q || sendingChat) return;
-    setQuestion('');
+    if (!overrideText) setQuestion('');
 
-    const userMsg: MedicineChatMessage = {
-      id: `user-${Date.now()}`,
-      role: 'user',
-      text: q,
-    };
-    const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
+    const sessionId = currentSession.id;
+    const nowIso = new Date().toISOString();
 
-    // Resolve medicine context: active scanned medicine, or match known medicine in question
-    let targetMed = activeMedicine;
+    let nextHistory = messages;
+    if (!isRetry) {
+      const userMsg: StoredChatMessage = {
+        id: makeChatId('user'),
+        role: 'user',
+        text: q,
+        timestamp: nowIso,
+      };
+      nextHistory = [...messages, userMsg];
+      commitSessionUpdate(sessionId, (s) => ({
+        ...s,
+        title:
+          s.title === 'New Medicine Chat'
+            ? generateChatTitle(q, false)
+            : s.title,
+        messages: [...s.messages, userMsg],
+        updatedAt: nowIso,
+      }));
+    }
+
+    let targetMed: ExtractedMedicine | null = activeMedicine;
     if (!targetMed) {
       const matched = matchMedicineByName(q);
       if (matched) {
@@ -263,7 +463,6 @@ export function FloatingMedicineChatbox() {
           confidence: 'medium',
           needsManualVerification: false,
         };
-        setActiveMedicine(targetMed);
       } else {
         targetMed = {
           id: 'general-query',
@@ -284,29 +483,38 @@ export function FloatingMedicineChatbox() {
       });
 
       if (res.reply) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `ai-${Date.now()}`,
-            role: 'assistant',
-            text: res.reply!.answer,
-            isUncertain: res.reply!.isUncertain,
-            seekDoctorAdvice: res.reply!.seekDoctorAdvice,
-            safetyReminder: res.reply!.safetyReminder,
-          },
-        ]);
+        const aiMsg: StoredChatMessage = {
+          id: makeChatId('ai'),
+          role: 'assistant',
+          text: res.reply.answer,
+          timestamp: new Date().toISOString(),
+          isUncertain: res.reply.isUncertain,
+          seekDoctorAdvice: res.reply.seekDoctorAdvice,
+          safetyReminder: res.reply.safetyReminder,
+        };
+        commitSessionUpdate(sessionId, (s) => ({
+          ...s,
+          activeMedicine: s.activeMedicine ?? targetMed,
+          messages: [...s.messages, aiMsg],
+          updatedAt: aiMsg.timestamp,
+        }));
       } else {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `ai-err-${Date.now()}`,
-            role: 'assistant',
-            isUncertain: true,
-            text:
-              res.error ??
-              'Unable to reach the AI Medicine Guide right now. Please try again later.',
-          },
-        ]);
+        const errMsg: StoredChatMessage = {
+          id: makeChatId('ai-err'),
+          role: 'assistant',
+          isUncertain: true,
+          failed: true,
+          retryQuestion: q,
+          timestamp: new Date().toISOString(),
+          text:
+            res.error ??
+            'Unable to reach the AI Medicine Guide right now. Please try again later.',
+        };
+        commitSessionUpdate(sessionId, (s) => ({
+          ...s,
+          messages: [...s.messages, errMsg],
+          updatedAt: errMsg.timestamp,
+        }));
       }
     } finally {
       setSendingChat(false);
@@ -315,299 +523,504 @@ export function FloatingMedicineChatbox() {
 
   return (
     <>
-      <Pressable
-        onPress={() => setOpen(true)}
-        accessibilityLabel="Open AI Medicine Chatbox"
-        style={({ pressed }) => [
-          styles.fab,
-          Shadows.scanFab,
-          {
-            bottom: fabBottom,
-            backgroundColor: colors.primary,
-            opacity: pressed ? 0.9 : 1,
-          },
-        ]}>
-        <Ionicons name="chatbubble-ellipses" size={22} color="#FFFFFF" />
-        <Text style={styles.fabLabel}>AI</Text>
-      </Pressable>
+      {!open && (
+        <Pressable
+          onPress={() => setOpen(true)}
+          accessibilityLabel="Open AI Medicine Chatbox"
+          style={({ pressed }) => [
+            styles.fab,
+            Shadows.scanFab,
+            {
+              bottom: fabBottom,
+              backgroundColor: colors.primary,
+              opacity: pressed ? 0.9 : 1,
+              transform: [{ scale: pressed ? 0.96 : 1 }],
+            },
+          ]}>
+          <Ionicons name="chatbubble-ellipses" size={20} color="#FFFFFF" />
+          <Text style={styles.fabLabel}>AI</Text>
+        </Pressable>
+      )}
 
       <Modal
         visible={open}
-        transparent
         animationType="slide"
-        onRequestClose={() => setOpen(false)}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalBackdrop}>
-          <Pressable
-            style={styles.backdropDismiss}
-            onPress={() => setOpen(false)}
-          />
-          <View
-            style={[
-              styles.sheet,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                paddingBottom: Math.max(insets.bottom, 12),
-              },
-            ]}>
-            {/* Navy CareShield AI Header */}
-            <View style={styles.sheetHeader}>
-              <View style={styles.headerBrandIcon}>
-                <Ionicons name="medkit" size={18} color="#2DD4BF" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.headerTitle}>
-                  CareShield AI Medicine Chat
-                </Text>
-                <Text style={styles.headerSubtitle} numberOfLines={1}>
-                  {activeMedicine
-                    ? `Active: ${activeMedicine.name}${
-                        activeMedicine.strength
-                          ? ` (${activeMedicine.strength})`
-                          : ''
-                      }`
-                    : 'Medicine Q&A & Label Photo Analysis'}
-                </Text>
-              </View>
-              {activeMedicine && (
-                <Pressable
-                  onPress={() => setActiveMedicine(null)}
-                  style={styles.resetPill}>
-                  <Text style={styles.resetPillText}>Reset</Text>
-                </Pressable>
-              )}
-              <Pressable
-                onPress={() => setOpen(false)}
-                accessibilityLabel="Close AI Medicine Chat"
-                style={styles.closeBtn}>
-                <Ionicons name="close" size={18} color="#E2E8F0" />
-              </Pressable>
-            </View>
-
-            {/* Compact Educational Disclaimer */}
+        presentationStyle="fullScreen"
+        onRequestClose={() => {
+          if (historyOpen) {
+            setHistoryOpen(false);
+          } else {
+            setOpen(false);
+          }
+        }}>
+        <SafeAreaView
+          edges={['top', 'bottom', 'left', 'right']}
+          style={[styles.fullScreen, { backgroundColor: colors.background }]}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={{ flex: 1 }}>
+            {/* Full-Screen Header */}
             <View
               style={[
-                styles.compactDisclaimer,
+                styles.header,
                 {
-                  backgroundColor: colors.primarySoft,
+                  backgroundColor: colors.surface,
                   borderBottomColor: colors.border,
                 },
               ]}>
-              <Ionicons
-                name="shield-checkmark-outline"
-                size={14}
-                color={colors.primaryDark}
-              />
-              <Text
-                style={[
-                  Typography.small,
-                  { color: colors.primaryDark, flex: 1, lineHeight: 16 },
-                ]}>
-                Educational only — always confirm doses and safety with a doctor or pharmacist.
-              </Text>
-            </View>
+              <Pressable
+                onPress={() => {
+                  if (historyOpen) {
+                    setHistoryOpen(false);
+                  } else {
+                    setOpen(false);
+                  }
+                }}
+                accessibilityLabel={historyOpen ? 'Back to chat' : 'Close chat'}
+                style={styles.headerIconBtn}>
+                <Ionicons name="arrow-back" size={22} color={colors.text} />
+              </Pressable>
 
-            {/* Scrollable Chat Conversation */}
-            <ScrollView
-              ref={scrollRef}
-              style={{ flex: 1 }}
-              contentContainerStyle={styles.chatScroll}
-              keyboardShouldPersistTaps="handled"
-              onContentSizeChange={() =>
-                scrollRef.current?.scrollToEnd({ animated: true })
-              }>
-              {messages.map((msg) => {
-                const isUser = msg.role === 'user';
-                return (
-                  <View
-                    key={msg.id}
-                    style={[
-                      styles.bubble,
-                      isUser ? styles.userBubble : styles.aiBubble,
-                      {
-                        backgroundColor: isUser
-                          ? colors.primary
-                          : colors.background,
-                        borderColor: isUser ? colors.primary : colors.border,
-                      },
-                    ]}>
-                    {!isUser && (
-                      <View style={styles.aiMetaRow}>
-                        <Text
-                          style={[
-                            Typography.small,
-                            { color: colors.primary, fontWeight: '700' },
-                          ]}>
-                          CareShield AI
-                        </Text>
-                        {msg.isUncertain && (
-                          <Badge label="Verify Manually" tone="warning" />
-                        )}
-                      </View>
-                    )}
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={[Typography.h3, { color: colors.text }]}
+                  numberOfLines={1}>
+                  {historyOpen ? 'Chat History' : 'AI Medicine Chat'}
+                </Text>
+                <Text
+                  style={[Typography.small, { color: colors.textSecondary }]}
+                  numberOfLines={1}>
+                  {historyOpen
+                    ? `${sessions.length} saved conversation${
+                        sessions.length === 1 ? '' : 's'
+                      }`
+                    : activeMedicine
+                      ? `Medicine: ${activeMedicine.name}${
+                          activeMedicine.strength
+                            ? ` (${activeMedicine.strength})`
+                            : ''
+                        }`
+                      : 'Ask questions or scan a medicine photo'}
+                </Text>
+              </View>
+
+              {!historyOpen && (
+                <>
+                  <Pressable
+                    onPress={handleNewChat}
+                    accessibilityLabel="New Chat"
+                    style={styles.headerActionPill}>
+                    <Ionicons
+                      name="add-circle-outline"
+                      size={18}
+                      color={colors.primary}
+                    />
                     <Text
                       style={[
-                        Typography.caption,
-                        {
-                          color: isUser ? '#FFFFFF' : colors.text,
-                          lineHeight: 20,
-                        },
+                        Typography.small,
+                        { color: colors.primary, fontWeight: '700' },
                       ]}>
-                      {msg.text}
+                      New
                     </Text>
-                    {msg.safetyReminder && (
-                      <Text
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setHistoryOpen(true)}
+                    accessibilityLabel="Chat History"
+                    style={styles.headerIconBtn}>
+                    <Ionicons
+                      name="time-outline"
+                      size={22}
+                      color={colors.text}
+                    />
+                  </Pressable>
+                </>
+              )}
+
+              {historyOpen && sessions.length > 0 && (
+                <Pressable
+                  onPress={handleClearAllHistory}
+                  accessibilityLabel="Clear All History"
+                  style={styles.headerIconBtn}>
+                  <Ionicons
+                    name="trash-outline"
+                    size={20}
+                    color={colors.error}
+                  />
+                </Pressable>
+              )}
+            </View>
+
+            {historyOpen ? (
+              <ScrollView contentContainerStyle={styles.historyScroll}>
+                {sessions.map((sess) => {
+                  const isCurrent = sess.id === currentSession.id;
+                  const imgCount = sess.messages.filter((m) => m.imageUri).length;
+                  return (
+                    <Pressable
+                      key={sess.id}
+                      onPress={() => {
+                        setCurrentSessionId(sess.id);
+                        setHistoryOpen(false);
+                      }}>
+                      <View
                         style={[
-                          Typography.small,
+                          styles.historyCard,
                           {
-                            color: isUser
-                              ? 'rgba(255,255,255,0.85)'
-                              : colors.textSecondary,
-                            marginTop: 6,
+                            backgroundColor: colors.surface,
+                            borderColor: isCurrent
+                              ? colors.primary
+                              : colors.border,
                           },
                         ]}>
-                        {msg.safetyReminder}
-                      </Text>
-                    )}
-                  </View>
-                );
-              })}
-
-              {(analyzingImage || sendingChat) && (
-                <View style={styles.loadingRow}>
-                  <ActivityIndicator size="small" color={colors.primary} />
-                  <Text
-                    style={[Typography.small, { color: colors.textSecondary }]}>
-                    {analyzingImage
-                      ? 'Analyzing medicine image with Gemini...'
-                      : 'Preparing educational response...'}
-                  </Text>
-                </View>
-              )}
-            </ScrollView>
-
-            {/* Image Preview Before Analysis */}
-            {previewUri && (
-              <View
-                style={[
-                  styles.previewBox,
-                  {
-                    backgroundColor: colors.background,
-                    borderColor: colors.border,
-                  },
-                ]}>
-                <Image
-                  source={{ uri: previewUri }}
-                  style={styles.previewImg}
-                  contentFit="cover"
-                />
-                <View style={{ flex: 1, gap: 6 }}>
+                        <View style={{ flex: 1, gap: 3 }}>
+                          <View style={styles.historyTitleRow}>
+                            <Text
+                              style={[
+                                Typography.bodyMedium,
+                                { color: colors.text, flex: 1 },
+                              ]}
+                              numberOfLines={1}>
+                              {sess.title}
+                            </Text>
+                            {isCurrent && (
+                              <Badge label="Current" tone="primary" />
+                            )}
+                          </View>
+                          <Text
+                            style={[
+                              Typography.small,
+                              { color: colors.textSecondary },
+                            ]}>
+                            {sess.messages.length} messages
+                            {imgCount > 0 ? ` • ${imgCount} photo(s)` : ''} •{' '}
+                            {new Date(sess.updatedAt).toLocaleString()}
+                          </Text>
+                        </View>
+                        <Pressable
+                          onPress={(e) => {
+                            e.stopPropagation();
+                            handleDeleteSession(sess);
+                          }}
+                          accessibilityLabel={`Delete ${sess.title}`}
+                          style={styles.headerIconBtn}>
+                          <Ionicons
+                            name="trash-outline"
+                            size={18}
+                            color={colors.error}
+                          />
+                        </Pressable>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : (
+              <>
+                {/* Compact Educational Disclaimer */}
+                <View
+                  style={[
+                    styles.compactDisclaimer,
+                    {
+                      backgroundColor: colors.primarySoft,
+                      borderBottomColor: colors.border,
+                    },
+                  ]}>
+                  <Ionicons
+                    name="shield-checkmark-outline"
+                    size={15}
+                    color={colors.primaryDark}
+                  />
                   <Text
                     style={[
                       Typography.small,
-                      { color: colors.text, fontWeight: '600' },
+                      { color: colors.primaryDark, flex: 1, lineHeight: 16 },
                     ]}>
-                    Image ready to analyze
+                    Educational only — always confirm doses and safety with a doctor or pharmacist.
                   </Text>
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <Button
-                      title="Analyze"
-                      onPress={() => void handleAnalyzeImage()}
-                      style={{ minHeight: 34, paddingHorizontal: 14 }}
-                    />
-                    <Button
-                      title="Remove"
-                      variant="outline"
-                      onPress={() => setPreviewUri(null)}
-                      style={{ minHeight: 34, paddingHorizontal: 12 }}
-                    />
-                  </View>
                 </View>
-              </View>
-            )}
 
-            {/* Compact Quick Question Chips */}
-            <ScrollView
-              horizontal
-              style={styles.quickScroll}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.quickRow}>
-              {QUICK_QUESTIONS.map((qText) => (
-                <Pressable
-                  key={qText}
-                  onPress={() => void handleSendQuestion(qText)}
+                {/* Scrollable Chat Conversation */}
+                <ScrollView
+                  ref={scrollRef}
+                  style={{ flex: 1 }}
+                  contentContainerStyle={styles.chatScroll}
+                  keyboardShouldPersistTaps="handled"
+                  onContentSizeChange={() =>
+                    scrollRef.current?.scrollToEnd({ animated: true })
+                  }>
+                  {messages.map((msg) => {
+                    const isUser = msg.role === 'user';
+                    return (
+                      <FadeSlideIn key={msg.id} offsetY={8} duration={180}>
+                        <View
+                          style={[
+                            styles.bubble,
+                            isUser ? styles.userBubble : styles.aiBubble,
+                            {
+                              backgroundColor: isUser
+                                ? colors.primary
+                                : colors.surface,
+                              borderColor: isUser
+                                ? colors.primary
+                                : colors.border,
+                            },
+                          ]}>
+                          {!isUser && (
+                            <View style={styles.aiMetaRow}>
+                              <Text
+                                style={[
+                                  Typography.small,
+                                  { color: colors.primary, fontWeight: '700' },
+                                ]}>
+                                CareShield AI
+                              </Text>
+                              {msg.isUncertain && (
+                                <Badge label="Verify Manually" tone="warning" />
+                              )}
+                            </View>
+                          )}
+
+                          {msg.imageUri && <ChatImageThumb uri={msg.imageUri} />}
+
+                          <Text
+                            style={[
+                              Typography.body,
+                              {
+                                color: isUser ? '#FFFFFF' : colors.text,
+                                lineHeight: 21,
+                              },
+                            ]}>
+                            {msg.text}
+                          </Text>
+
+                          {msg.safetyReminder && (
+                            <Text
+                              style={[
+                                Typography.small,
+                                {
+                                  color: isUser
+                                    ? 'rgba(255,255,255,0.85)'
+                                    : colors.textSecondary,
+                                  marginTop: 6,
+                                },
+                              ]}>
+                              {msg.safetyReminder}
+                            </Text>
+                          )}
+
+                          <View style={styles.bubbleFooter}>
+                            <Text
+                              style={[
+                                Typography.small,
+                                {
+                                  color: isUser
+                                    ? 'rgba(255,255,255,0.75)'
+                                    : colors.textMuted,
+                                  fontSize: 10,
+                                },
+                              ]}>
+                              {new Date(msg.timestamp).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </Text>
+                            {msg.failed &&
+                              (msg.retryQuestion || msg.retryImageUri) && (
+                                <Pressable
+                                  onPress={() => {
+                                    if (msg.retryImageUri) {
+                                      void handleAnalyzeImage(msg.retryImageUri);
+                                    } else if (msg.retryQuestion) {
+                                      void handleSendQuestion(
+                                        msg.retryQuestion,
+                                        true
+                                      );
+                                    }
+                                  }}
+                                  style={styles.retryPill}>
+                                  <Ionicons
+                                    name="refresh"
+                                    size={13}
+                                    color={colors.primary}
+                                  />
+                                  <Text
+                                    style={[
+                                      Typography.small,
+                                      {
+                                        color: colors.primary,
+                                        fontWeight: '700',
+                                      },
+                                    ]}>
+                                    Retry
+                                  </Text>
+                                </Pressable>
+                              )}
+                          </View>
+                        </View>
+                      </FadeSlideIn>
+                    );
+                  })}
+
+                  {(analyzingImage || sendingChat) && (
+                    <View
+                      style={[
+                        styles.bubble,
+                        styles.aiBubble,
+                        {
+                          backgroundColor: colors.surface,
+                          borderColor: colors.border,
+                        },
+                      ]}>
+                      <View style={styles.loadingRow}>
+                        <TypingDots color={colors.primary} />
+                        <Text
+                          style={[
+                            Typography.small,
+                            { color: colors.textSecondary },
+                          ]}>
+                          {analyzingImage
+                            ? 'Analyzing medicine image...'
+                            : 'CareShield AI is typing...'}
+                        </Text>
+                      </View>
+                    </View>
+                  )}
+                </ScrollView>
+
+                {/* Image Preview Before Sending */}
+                {previewUri && (
+                  <View
+                    style={[
+                      styles.previewBox,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                      },
+                    ]}>
+                    <Image
+                      source={{ uri: previewUri }}
+                      style={styles.previewImg}
+                      contentFit="cover"
+                    />
+                    <View style={{ flex: 1, gap: 6 }}>
+                      <Text
+                        style={[
+                          Typography.small,
+                          { color: colors.text, fontWeight: '600' },
+                        ]}>
+                        Medicine photo ready to analyze
+                      </Text>
+                      <View style={{ flexDirection: 'row', gap: 8 }}>
+                        <Button
+                          title="Analyze Photo"
+                          onPress={() => void handleAnalyzeImage()}
+                          style={{ minHeight: 36, paddingHorizontal: 14 }}
+                        />
+                        <Button
+                          title="Remove"
+                          variant="outline"
+                          onPress={() => setPreviewUri(null)}
+                          style={{ minHeight: 36, paddingHorizontal: 12 }}
+                        />
+                      </View>
+                    </View>
+                  </View>
+                )}
+
+                {/* Suggested Question Chips */}
+                <ScrollView
+                  horizontal
+                  style={styles.quickScroll}
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.quickRow}>
+                  {QUICK_QUESTIONS.map((qText) => (
+                    <Pressable
+                      key={qText}
+                      onPress={() => void handleSendQuestion(qText)}
+                      style={[
+                        styles.quickChip,
+                        {
+                          backgroundColor: colors.surface,
+                          borderColor: colors.border,
+                        },
+                      ]}>
+                      <Text style={[Typography.small, { color: colors.text }]}>
+                        {qText}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+
+                {/* Input Bar */}
+                <View
                   style={[
-                    styles.quickChip,
+                    styles.inputBar,
                     {
-                      backgroundColor: colors.background,
-                      borderColor: colors.border,
+                      backgroundColor: colors.surface,
+                      borderTopColor: colors.border,
                     },
                   ]}>
-                  <Text style={[Typography.small, { color: colors.text }]}>
-                    {qText}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-
-            {/* Input Bar */}
-            <View
-              style={[
-                styles.inputBar,
-                { borderTopColor: colors.border },
-              ]}>
-              <Pressable
-                onPress={() => void pickImage('camera')}
-                accessibilityLabel="Capture medicine image"
-                style={[
-                  styles.mediaIconBtn,
-                  { backgroundColor: colors.background },
-                ]}>
-                <Ionicons name="camera-outline" size={20} color={colors.primary} />
-              </Pressable>
-              <Pressable
-                onPress={() => void pickImage('gallery')}
-                accessibilityLabel="Upload medicine image"
-                style={[
-                  styles.mediaIconBtn,
-                  { backgroundColor: colors.background },
-                ]}>
-                <Ionicons name="image-outline" size={20} color={colors.primary} />
-              </Pressable>
-              <TextInput
-                value={question}
-                onChangeText={setQuestion}
-                placeholder="Ask about a medicine..."
-                placeholderTextColor={colors.textMuted}
-                style={[
-                  styles.textInput,
-                  {
-                    backgroundColor: colors.background,
-                    borderColor: colors.border,
-                    color: colors.text,
-                  },
-                ]}
-                onSubmitEditing={() => void handleSendQuestion()}
-                returnKeyType="send"
-              />
-              <Pressable
-                onPress={() => void handleSendQuestion()}
-                disabled={sendingChat || !question.trim()}
-                style={[
-                  styles.sendBtn,
-                  {
-                    backgroundColor: question.trim()
-                      ? colors.primary
-                      : colors.border,
-                  },
-                ]}>
-                <Ionicons name="send" size={18} color="#FFFFFF" />
-              </Pressable>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
+                  <Pressable
+                    onPress={() => void pickImage('camera')}
+                    accessibilityLabel="Capture medicine image"
+                    style={[
+                      styles.mediaIconBtn,
+                      { backgroundColor: colors.background },
+                    ]}>
+                    <Ionicons
+                      name="camera-outline"
+                      size={20}
+                      color={colors.primary}
+                    />
+                  </Pressable>
+                  <Pressable
+                    onPress={() => void pickImage('gallery')}
+                    accessibilityLabel="Upload medicine image"
+                    style={[
+                      styles.mediaIconBtn,
+                      { backgroundColor: colors.background },
+                    ]}>
+                    <Ionicons
+                      name="image-outline"
+                      size={20}
+                      color={colors.primary}
+                    />
+                  </Pressable>
+                  <TextInput
+                    value={question}
+                    onChangeText={setQuestion}
+                    placeholder="Ask about a medicine..."
+                    placeholderTextColor={colors.textMuted}
+                    style={[
+                      styles.textInput,
+                      {
+                        backgroundColor: colors.background,
+                        borderColor: colors.border,
+                        color: colors.text,
+                      },
+                    ]}
+                    onSubmitEditing={() => void handleSendQuestion()}
+                    returnKeyType="send"
+                  />
+                  <Pressable
+                    onPress={() => void handleSendQuestion()}
+                    disabled={sendingChat || !question.trim()}
+                    accessibilityLabel="Send message"
+                    style={[
+                      styles.sendBtn,
+                      {
+                        backgroundColor: question.trim()
+                          ? colors.primary
+                          : colors.border,
+                      },
+                    ]}>
+                    <Ionicons name="send" size={18} color="#FFFFFF" />
+                  </Pressable>
+                </View>
+              </>
+            )}
+          </KeyboardAvoidingView>
+        </SafeAreaView>
       </Modal>
     </>
   );
@@ -619,7 +1032,7 @@ const styles = StyleSheet.create({
     right: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
     paddingHorizontal: 14,
     height: 46,
     borderRadius: Radii.pill,
@@ -630,74 +1043,52 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(2, 11, 38, 0.55)',
-    justifyContent: 'flex-end',
-  },
-  backdropDismiss: {
+  fullScreen: {
     flex: 1,
   },
-  sheet: {
-    height: '80%',
-    maxHeight: 680,
-    borderTopLeftRadius: Radii.xl,
-    borderTopRightRadius: Radii.xl,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  sheetHeader: {
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#020B26',
-    paddingHorizontal: Spacing.base,
-    paddingVertical: 12,
-    gap: Spacing.sm,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.sm,
+    borderBottomWidth: 1,
+    gap: Spacing.xs,
   },
-  headerBrandIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: Radii.md,
-    backgroundColor: 'rgba(13, 148, 136, 0.22)',
+  headerIconBtn: {
+    padding: 8,
+  },
+  headerActionPill: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  headerSubtitle: {
-    color: '#94A3B8',
-    fontSize: 12,
-    marginTop: 1,
-  },
-  resetPill: {
+    gap: 4,
     paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingVertical: 6,
     borderRadius: Radii.pill,
-    backgroundColor: 'rgba(45, 212, 191, 0.16)',
-  },
-  resetPillText: {
-    color: '#2DD4BF',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: Radii.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   compactDisclaimer: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: Spacing.base,
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderBottomWidth: 1,
+  },
+  historyScroll: {
+    padding: Spacing.base,
+    gap: Spacing.sm,
+  },
+  historyCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: Spacing.md,
+    borderRadius: Radii.lg,
+    borderWidth: 1,
+    gap: Spacing.sm,
+  },
+  historyTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   chatScroll: {
     padding: Spacing.base,
@@ -705,7 +1096,7 @@ const styles = StyleSheet.create({
   },
   bubble: {
     maxWidth: '88%',
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: Radii.lg,
     borderWidth: 1,
@@ -725,11 +1116,37 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 4,
   },
+  msgImage: {
+    width: 190,
+    height: 140,
+    borderRadius: Radii.md,
+    marginBottom: 8,
+  },
+  missingImageBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: Radii.sm,
+    marginBottom: 6,
+  },
+  bubbleFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 6,
+    gap: 10,
+  },
+  retryPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   loadingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingVertical: 4,
+    gap: 10,
   },
   previewBox: {
     flexDirection: 'row',
@@ -742,8 +1159,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   previewImg: {
-    width: 54,
-    height: 54,
+    width: 56,
+    height: 56,
     borderRadius: Radii.sm,
   },
   quickScroll: {
@@ -757,7 +1174,7 @@ const styles = StyleSheet.create({
   quickChip: {
     borderWidth: 1,
     borderRadius: Radii.pill,
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingVertical: 6,
   },
   inputBar: {
@@ -765,12 +1182,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: Spacing.base,
-    paddingTop: 8,
+    paddingVertical: 10,
     borderTopWidth: 1,
   },
   mediaIconBtn: {
-    width: 38,
-    height: 38,
+    width: 40,
+    height: 40,
     borderRadius: Radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -780,12 +1197,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: Radii.pill,
     paddingHorizontal: 14,
-    paddingVertical: 8,
-    fontSize: 14,
+    paddingVertical: 9,
+    fontSize: 15,
   },
   sendBtn: {
-    width: 38,
-    height: 38,
+    width: 40,
+    height: 40,
     borderRadius: Radii.pill,
     alignItems: 'center',
     justifyContent: 'center',

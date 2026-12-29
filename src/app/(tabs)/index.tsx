@@ -9,6 +9,7 @@ import { MEDICINE_DATABASE } from '@/ai/medicine-database';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { FadeSlideIn } from '@/components/ui/Motion';
 import {
   buildTodayFamilyReminders,
   summarizeDailyAdherence,
@@ -66,45 +67,52 @@ export default function HomeScreen() {
         </View>
 
         {/* Primary Action Cards: Scan & Upload */}
-        <View style={styles.primaryActions}>
-          <Pressable
-            onPress={() => router.push({ pathname: '/scanner', params: { mode: 'camera' } })}
-            style={({ pressed }) => [
-              styles.scanCard,
-              { backgroundColor: colors.primary, opacity: pressed ? 0.9 : 1 },
-            ]}>
-            <View style={styles.scanIconCircle}>
-              <Ionicons name="camera" size={26} color={colors.primary} />
-            </View>
-            <Text style={[Typography.h3, { color: colors.textOnPrimary }]}>
-              {strings.home.scanPrescription}
-            </Text>
-            <Text style={[Typography.caption, { color: 'rgba(255,255,255,0.85)' }]}>
-              {strings.home.scanSubtitle}
-            </Text>
-          </Pressable>
+        <FadeSlideIn delay={30} duration={220}>
+          <View style={styles.primaryActions}>
+            <Pressable
+              onPress={() => router.push({ pathname: '/scanner', params: { mode: 'camera' } })}
+              style={({ pressed }) => [
+                styles.scanCard,
+                {
+                  backgroundColor: colors.primary,
+                  opacity: pressed ? 0.92 : 1,
+                  transform: [{ scale: pressed ? 0.98 : 1 }],
+                },
+              ]}>
+              <View style={styles.scanIconCircle}>
+                <Ionicons name="camera" size={26} color={colors.primary} />
+              </View>
+              <Text style={[Typography.h3, { color: colors.textOnPrimary }]}>
+                {strings.home.scanPrescription}
+              </Text>
+              <Text style={[Typography.caption, { color: 'rgba(255,255,255,0.85)' }]}>
+                {strings.home.scanSubtitle}
+              </Text>
+            </Pressable>
 
-          <Pressable
-            onPress={() => router.push({ pathname: '/scanner', params: { mode: 'gallery' } })}
-            style={({ pressed }) => [
-              styles.uploadCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                opacity: pressed ? 0.85 : 1,
-              },
-            ]}>
-            <View style={[styles.uploadIconCircle, { backgroundColor: colors.primarySoft }]}>
-              <Ionicons name="images-outline" size={24} color={colors.primary} />
-            </View>
-            <Text style={[Typography.h3, { color: colors.text }]}>
-              {strings.home.uploadPrescription}
-            </Text>
-            <Text style={[Typography.caption, { color: colors.textSecondary }]}>
-              {strings.home.uploadSubtitle}
-            </Text>
-          </Pressable>
-        </View>
+            <Pressable
+              onPress={() => router.push({ pathname: '/scanner', params: { mode: 'gallery' } })}
+              style={({ pressed }) => [
+                styles.uploadCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                  opacity: pressed ? 0.9 : 1,
+                  transform: [{ scale: pressed ? 0.98 : 1 }],
+                },
+              ]}>
+              <View style={[styles.uploadIconCircle, { backgroundColor: colors.primarySoft }]}>
+                <Ionicons name="images-outline" size={24} color={colors.primary} />
+              </View>
+              <Text style={[Typography.h3, { color: colors.text }]}>
+                {strings.home.uploadPrescription}
+              </Text>
+              <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+                {strings.home.uploadSubtitle}
+              </Text>
+            </Pressable>
+          </View>
+        </FadeSlideIn>
 
         {/* Quick Actions */}
         <View style={styles.section}>
