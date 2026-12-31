@@ -28,43 +28,6 @@
 </div>
 
 ---
-# 🩺 MamoriRx AI
-### Smart Healthcare · Family Connect · Emergency Safety
-
-<div align="center">
-
-<img src="assets/mamorirx-app-icon.png" alt="MamoriRx AI Logo" width="118" />
-
-### Intelligent Healthcare. Connected Family Care. Safer Living.
-
-**An AI-powered Android healthcare companion combining intelligent prescription scanning, multilingual medicine guidance, family healthcare connectivity, health monitoring, and personal SOS emergency assistance.**
-
-<br/>
-
-<a href="https://github.com/vijayaragavaav07-VLSI/MamoriRX_AI/releases">
-<img src="https://img.shields.io/badge/DOWNLOAD%20APP-v1.3.17%20(Build%2021)-0D9488?style=for-the-badge&logo=android&logoColor=white" alt="Download MamoriRx AI"/>
-</a>
-
-<a href="https://github.com/vijayaragavaav07-VLSI/MamoriRX_AI">
-<img src="https://img.shields.io/badge/GITHUB-Repository-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Repository"/>
-</a>
-
-<br/><br/>
-
-<img src="https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white"/>
-<img src="https://img.shields.io/badge/Framework-React%20Native%20%2B%20Expo-61DAFB?style=flat-square&logo=react&logoColor=black"/>
-<img src="https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white"/>
-<img src="https://img.shields.io/badge/Native-Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white"/>
-<img src="https://img.shields.io/badge/AI-Google%20Gemini-8E75FF?style=flat-square&logo=google&logoColor=white"/>
-<img src="https://img.shields.io/badge/Backend-Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white"/>
-
-<br/><br/>
-
-**Developed for KAIRŌS 2027 — Sathyabama Institute of Science and Technology**
-
-</div>
-
----
 
 # 🌌 About the Project
 
