@@ -1,4 +1,4 @@
-# CareShield AI — `extract-prescription` Edge Function
+# MamoriRx AI — `extract-prescription` Edge Function
 
 Securely analyzes prescription images with Google Gemini without storing the API key in the mobile app.
 

@@ -129,7 +129,7 @@ export default function AuthScreen() {
     await setUser({
       id: 'local-guest',
       name: strings.home.guestName,
-      email: 'local@careshield.device',
+      email: 'local@mamorirx.device',
       isGuest: true,
     });
     await completeOnboarding();

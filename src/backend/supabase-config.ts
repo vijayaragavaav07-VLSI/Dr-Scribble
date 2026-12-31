@@ -1,5 +1,5 @@
 /**
- * Public Supabase client configuration for CareShield AI.
+ * Public Supabase client configuration for MamoriRx AI.
  * Only reads EXPO_PUBLIC_* variables (Project URL and Publishable/Anon key).
  * Never store service_role keys, secret keys, or GEMINI_API_KEY here.
  */

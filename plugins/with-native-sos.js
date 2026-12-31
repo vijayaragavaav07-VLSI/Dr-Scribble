@@ -37,7 +37,7 @@ module.exports = function withNativeSos(config) {
       manifest['uses-permission'] = [];
     }
 
-    // Remove SYSTEM_ALERT_WINDOW (not used by CareShield AI)
+    // Remove SYSTEM_ALERT_WINDOW (not used by MamoriRx AI)
     manifest['uses-permission'] = manifest['uses-permission'].filter(
       (item) => item.$?.['android:name'] !== 'android.permission.SYSTEM_ALERT_WINDOW'
     );

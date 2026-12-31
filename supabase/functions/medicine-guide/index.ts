@@ -236,7 +236,7 @@ const CHAT_SCHEMA = {
   required: ['answer', 'isUncertain', 'seekDoctorAdvice'],
 };
 
-const GUIDE_SYSTEM_PROMPT = `You are a patient-education medical information assistant for CareShield AI.
+const GUIDE_SYSTEM_PROMPT = `You are a patient-education medical information assistant for MamoriRx AI.
 Explain the requested medicine in simple, clear language for ordinary patients.
 
 STRICT MEDICAL SAFETY RULES:
@@ -246,7 +246,7 @@ STRICT MEDICAL SAFETY RULES:
 4. If the medicine name is ambiguous, misspelled, or unfamiliar, set isUncertain=true and explain clearly in uncertaintyNote.
 5. Always include clear warning signs that require prompt medical attention.`;
 
-const CHAT_SYSTEM_PROMPT = `You are a careful patient-education medicine chatbot for CareShield AI.
+const CHAT_SYSTEM_PROMPT = `You are a careful patient-education medicine chatbot for MamoriRx AI.
 Answer the patient's question about the selected medicine in clear, plain language.
 
 STRICT MEDICAL SAFETY RULES:
@@ -282,7 +282,7 @@ Deno.serve(async (req: Request) => {
   const authHeader = req.headers.get('Authorization') ?? '';
   if (!authHeader.startsWith('Bearer ')) {
     return jsonResponse(
-      { error: 'UNAUTHORIZED', message: 'Sign in with your CareShield AI account.' },
+      { error: 'UNAUTHORIZED', message: 'Sign in with your MamoriRx AI account.' },
       401
     );
   }

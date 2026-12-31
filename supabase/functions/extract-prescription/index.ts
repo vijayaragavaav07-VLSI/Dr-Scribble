@@ -285,7 +285,7 @@ const RESPONSE_SCHEMA = {
   required: ['medicines'],
 };
 
-const SYSTEM_PROMPT = `You are a medical document OCR assistant for CareShield AI.
+const SYSTEM_PROMPT = `You are a medical document OCR assistant for MamoriRx AI.
 Your ONLY job is to transcribe visible text from the prescription image into structured JSON.
 
 STRICT SAFETY RULES:
@@ -323,7 +323,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse(
       {
         error: 'UNAUTHORIZED',
-        message: 'Sign in with your CareShield AI account to use Gemini OCR.',
+        message: 'Sign in with your MamoriRx AI account to use Gemini OCR.',
       },
       401
     );

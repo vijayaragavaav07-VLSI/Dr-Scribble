@@ -451,7 +451,7 @@ export async function requestAndroidMicrophonePermission(): Promise<boolean> {
     {
       title: 'Microphone Permission for Voice SOS',
       message:
-        'MamoriRx AI uses your microphone only when Voice SOS is enabled to listen locally for your emergency phrase (e.g., "CareShield SOS"). Audio is never uploaded to any server.',
+        'MamoriRx AI uses your microphone only when Voice SOS is enabled to listen locally for your emergency phrase (e.g., "MamoriRx SOS"). Audio is never uploaded to any server.',
       buttonPositive: 'Allow',
       buttonNegative: 'Cancel',
     }

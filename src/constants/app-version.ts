@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 
 /**
- * CareShield AI App Versioning (Single Source of Truth for JS UI)
+ * MamoriRx AI App Versioning (Single Source of Truth for JS UI)
  *
  * MANDATORY VERSIONING POLICY:
  * For every feature update (Phase 3C, Phase 3D, and all future releases):
