@@ -28,85 +28,530 @@
 </div>
 
 ---
+# 🩺 MamoriRx AI
+### Intelligent Healthcare • AI-Powered Medicine Guidance • Connected Family Care
 
-## ◈ Core Features
+<p align="center">
 
-| Feature | Highlights |
-| :--- | :--- |
-| **AI Prescription Scanner** | Camera & gallery capture, multi-page scan, enhancement filters, secure Gemini Edge Function (`extract-prescription`) with local OCR fallback, and PDF export. |
-| **Medicine Guide & Multilingual Voice Chat** | Full-screen AI Medicine Chatbox with medicine image analysis, persistent chat history, **Voice Mode** (Android `SpeechRecognizer` STT + `expo-speech` TTS), and support for **Auto Detect, English, Tamil, Hindi, Telugu, Malayalam, Kannada, and Bengali**. |
-| **Mamori Family Connect + Mamori Voice** | Two-way authenticated account linking (`username` + registered email hash verification), multi-member management (unlimited cards), private voice/text messaging (`family-voice-audio` bucket with 120s signed URLs), emergency alerts with location, and opt-in hands-free voice phrases. |
-| **Emergency SOS System** | Medical, Audio, Other Emergency, and central hold-1s SOS button; native Kotlin `SmsManager` (`SMS_SENT` / `SMS_DELIVERED` status tracking), Safe Test Mode, live GPS foreground tracking (`SOSLocationService`), shake & fall detection, and Voice SOS (`SOSVoiceService`). |
-| **Health & Fitness + Health Connect** | Daily steps with silent, minimal background foreground tracking (`StepCounterService`), distance/calorie estimates, weekly step chart, and Android Health Connect wearable data (Heart Rate, SpO₂, Sleep) with source labels and timestamps. |
-| **Family Health & Reminders** | Multiple family patient profiles, per-patient prescription & medicine timelines, adherence tracking, and medication reminders with independent ringtones. |
-| **Nearby Hospitals & Tools** | Interactive nearby hospitals map & list, device thermal/battery temperature monitor, document library, and English / Tamil / Telugu localization. |
+**A Smart Healthcare Companion Built for a Safer, More Connected Future**
+
+An Android-first healthcare platform combining Artificial Intelligence, prescription intelligence, multilingual voice interaction, personal health monitoring, medication management, and emergency assistance.
+
+</p>
 
 ---
 
-## ◈ Tech Stack
+## ✨ Project Overview
 
-- **Mobile App**: Expo SDK 58, React Native 0.88, Expo Router, TypeScript
-- **Native Android Modules (`modules/native-sos`)**: Kotlin (`SmsManager`, `SpeechRecognizer`, `SensorManager`, `HealthConnectManager`, foreground services, `JobScheduler`)
-- **Backend**: Supabase Auth, PostgreSQL with Row Level Security (RLS), Private Storage (`family-voice-audio`), and Deno Edge Functions (`extract-prescription`, `medicine-guide`, `family-connect`)
-- **AI**: Google Gemini API (invoked strictly server-side via Supabase Edge Functions)
+**MamoriRx AI** is an AI-powered healthcare and personal safety application designed to make everyday healthcare more accessible, understandable, and connected.
 
----
+The application brings prescription understanding, medicine information, AI-powered health conversations, medication reminders, family health connectivity, activity monitoring, and emergency assistance together in one integrated Android experience.
 
-## ◈ Build & Release Info
+Instead of treating healthcare features as separate tools, MamoriRx AI combines them into a connected ecosystem that helps individuals understand their medicines, manage daily health routines, monitor wellness activities, and stay connected with trusted family members.
 
-| Field | Value |
-| :--- | :--- |
-| **App Name** | MamoriRx AI |
-| **Version** | `v1.3.17` (Build `21`) |
-| **Package ID** | `com.mediscan.ai` |
-| **Architecture** | `arm64-v8a` |
-| **Release APK Size** | `25.96 MB` (R8 code + resource shrinking, compressed native libs) |
-| **Signing Certificate (SHA-256)** | `75d8c95de495d38ca0582ebe2a28d6c0fc6af497ee3d4bf0dc9cb95d120b766d` |
+Built using **React Native, Expo, TypeScript, Android Native Kotlin, Supabase, and Google Gemini AI**, the platform combines cross-platform application development with native Android capabilities and cloud-powered intelligence.
 
-> **Note on Google Play Protect**: Because this emergency app declares `SEND_SMS` for native SOS SMS alerts, sideloading the APK directly from the Android **Downloads** folder triggers Play Protect's sideload fraud warning. Install via **ADB** during development or distribute through **Google Play Internal/Closed Testing**.
+## 🎯 Vision
+
+To build an intelligent, accessible, and connected healthcare companion that simplifies medicine understanding, supports healthier daily routines, and improves personal safety through AI and mobile technology.
 
 ---
 
-## ◈ Local Development Setup
+## 🌟 Core Features
+
+### 1. AI Prescription Scanner
+
+Transform prescription images into understandable digital medicine information.
+
+- Capture prescriptions using the camera.
+- Import prescription images from the gallery.
+- Crop, rotate, enhance, and process images.
+- Support multiple prescription pages.
+- OCR-assisted text extraction.
+- AI-powered prescription interpretation.
+- Structured medicine information extraction.
+- Export supported prescription content into PDF or image formats.
+
+### 2. AI Medicine Guide
+
+Understand medicines beyond their names and dosages.
+
+- Medicine purpose and usage information.
+- Medicine-related explanations.
+- Suggested timing context, where supported by available prescription information.
+- Common side effects and precautions.
+- Medicine image analysis.
+- Follow-up questions through an AI chat interface.
+- Context-aware medicine conversations.
+- English and Tamil support, alongside configured multilingual responses.
+
+*AI-generated information is intended for educational assistance and does not replace professional medical advice.*
+
+### 3. Floating AI Medicine Chatbox
+
+A globally accessible AI medicine assistant integrated into the application.
+
+- Floating chat interface.
+- Ask medicine-related questions.
+- Send text messages.
+- Capture or upload medicine images.
+- Receive AI-generated explanations.
+- Maintain conversational context where supported.
+- Quick access without navigating away from supported application screens.
+
+### 4. Mamori Voice — Multilingual AI Interaction
+
+Hands-free interaction with the medicine assistant.
+
+- Speech-to-text input.
+- Text-to-speech responses.
+- Multiple supported languages.
+- Language selection and speech-speed controls.
+- Voice playback controls.
+- Automatic speech playback when Voice Mode is enabled.
+- Native Android speech recognition integration.
+
+Configured languages include English, Tamil, Hindi, Telugu, Malayalam, Kannada, Bengali, and additional English locale options.
+
+### 5. Mamori Family Connect
+
+A connected family healthcare experience.
+
+- Account-based family linking.
+- Two-way connection between registered users.
+- Family-oriented healthcare connectivity.
+- Patient-specific health information and prescription history, subject to access permissions.
+- Support for connected family care workflows.
+
+### 6. Medication Reminders
+
+Support consistent medicine routines.
+
+- Medication scheduling.
+- Reminder notifications.
+- Independent reminder sound configuration.
+- Daily medication routine management.
+- Medication adherence support.
+- Reminder management through the application.
+
+### 7. Family Health & Health History
+
+A centralized experience for managing health-related information.
+
+- Patient-specific prescription history.
+- Family health information.
+- Health-related records and summaries.
+- Connected healthcare workflows.
+
+### 8. Health & Activity Monitoring
+
+Integrate supported Android health capabilities.
+
+- Background step tracking.
+- Health Connect integration.
+- Activity monitoring.
+- Android device thermal-status monitoring.
+- Persistent background tracking support.
+
+**Note:** Device thermal status is not a measurement of actual body temperature or environmental temperature.
+
+### 9. SOS Emergency Assistance
+
+Personal safety functionality designed for emergency situations.
+
+- Emergency contact management.
+- SOS activation workflow.
+- Emergency SMS functionality.
+- Live location tracking during an active emergency.
+- Background location service support.
+- Emergency countdown and cancellation.
+- Safe Test Mode.
+- Shake-based activation.
+- Optional experimental fall-detection functionality.
+
+Emergency workflows are designed to operate with the necessary Android permissions and device capabilities.
+
+---
+
+# 🏗️ System Architecture
+
+MamoriRx AI follows a modular, layered architecture that separates the mobile application interface, application logic, native Android capabilities, backend services, database operations, and AI processing.
+
+## High-Level Architecture
+
+```mermaid
+flowchart TB
+    U["User"]
+
+    subgraph MOBILE["Android Mobile Application"]
+        UI["Expo Router + React Native UI"]
+        LOGIC["TypeScript Application Logic"]
+        VOICE["Mamori Voice"]
+        HEALTH["Health & Activity Module"]
+        SOS["Native SOS Module"]
+        UI --> LOGIC
+        LOGIC --> VOICE
+        LOGIC --> HEALTH
+        LOGIC --> SOS
+    end
+
+    subgraph BACKEND["Supabase Backend"]
+        AUTH["Supabase Authentication"]
+        EDGE["Supabase Edge Functions"]
+        DB[("PostgreSQL Database")]
+        STORAGE["Supabase Storage"]
+        RLS["Row Level Security"]
+        EDGE --> DB
+        DB --> RLS
+    end
+
+    subgraph AI["AI Intelligence Layer"]
+        GEMINI["Google Gemini AI"]
+        OCR["OCR / Text Extraction"]
+        GUIDE["Medicine Guide"]
+        GEMINI --> GUIDE
+        OCR --> GUIDE
+    end
+
+    subgraph ANDROID["Android Native Layer"]
+        SPEECH["Speech Recognition"]
+        TTS["Text-to-Speech"]
+        LOCATION["Background Location"]
+        STEPS["Step Counter"]
+        NOTIFY["Notifications & SMS"]
+    end
+
+    U --> MOBILE
+    LOGIC <--> AUTH
+    LOGIC <--> EDGE
+    LOGIC <--> STORAGE
+    EDGE <--> DB
+    EDGE <--> AI
+    VOICE <--> SPEECH
+    VOICE <--> TTS
+    SOS <--> LOCATION
+    SOS <--> NOTIFY
+    HEALTH <--> STEPS
+```
+
+## Architecture Layers
+
+| Layer | Technology | Responsibility |
+|---|---|---|
+| Presentation | React Native | User interface and screens |
+| Navigation | Expo Router | Application navigation |
+| Application Logic | TypeScript | Feature logic and state management |
+| Native Android | Kotlin | Device-specific capabilities |
+| Backend | Supabase | Authentication, APIs and backend services |
+| Database | PostgreSQL | Structured healthcare application data |
+| Security | Supabase RLS | User-specific data access control |
+| AI Processing | Google Gemini | Medicine and prescription intelligence |
+| Health Integration | Android Health Connect | Supported health and activity data |
+
+---
+
+## 🔄 Application Data Flow
+
+### 1. Authentication Flow
+
+```mermaid
+flowchart TD
+    A["Launch Application"] --> B["Authentication Screen"]
+    B --> C["Supabase Authentication"]
+    C --> D{"Authentication Successful?"}
+    D -->|Yes| E["Authorized Application Session"]
+    D -->|No| F["Display Authentication Error"]
+    E --> G["Load User-Specific Data"]
+    G --> H["Home Dashboard"]
+```
+
+### 2. AI Prescription Processing
+
+```mermaid
+flowchart TD
+    A["Capture or Upload Prescription"] --> B["Image Processing"]
+    B --> C["Send Request to Backend"]
+    C --> D["Supabase Edge Function"]
+    D --> E["Authentication & Validation"]
+    E --> F["AI Prescription Extraction"]
+    F --> G["Structured Medicine Information"]
+    G --> H["Return Result to Mobile App"]
+    H --> I["Display Medicine Details"]
+```
+
+### 3. Medicine Guide Conversation
+
+```mermaid
+flowchart TD
+    A["User Question or Medicine Image"] --> B["Mobile Application"]
+    B --> C["medicine-guide Edge Function"]
+    C --> D["Validate User & Request"]
+    D --> E["Google Gemini AI"]
+    E --> F["Generate Medicine Explanation"]
+    F --> G["Return AI Response"]
+    G --> H["Display in Medicine Chatbox"]
+    H --> I["Optional Voice Playback"]
+```
+
+### 4. SOS Emergency Flow
+
+```mermaid
+flowchart TD
+    A["SOS Activation"] --> B["Emergency Countdown"]
+    B --> C{"Cancelled?"}
+    C -->|Yes| D["Stop Emergency Activation"]
+    C -->|No| E["Activate Emergency Workflow"]
+    E --> F["Use Configured Emergency Contacts"]
+    E --> G["Location Tracking"]
+    F --> H["Emergency SMS Workflow"]
+    G --> H
+    H --> I["Active Emergency Support"]
+```
+
+---
+
+# 🧠 AI Architecture
+
+MamoriRx AI uses Google Gemini through backend-controlled processing.
+
+### AI Processing Responsibilities
+
+- Prescription information extraction.
+- Medicine-related explanations.
+- Medicine image interpretation.
+- Conversational medicine assistance.
+- Multilingual response generation.
+- Context-aware follow-up conversations.
+
+### AI Integration Flow
+
+```text
+React Native Application
+          |
+          v
+Supabase Edge Function
+          |
+          v
+Authentication & Input Validation
+          |
+          v
+Google Gemini AI
+          |
+          v
+Structured AI Response
+          |
+          v
+React Native Application
+```
+
+**Security principle:** Privileged AI credentials are maintained on the backend rather than embedded in the mobile application.
+
+---
+
+# 🛠️ Technology Stack
+
+## Mobile Application
+
+| Technology | Purpose |
+|---|---|
+| React Native | Mobile application development |
+| Expo | Application development framework |
+| Expo Router | File-based navigation |
+| TypeScript | Type-safe application logic |
+| Kotlin | Native Android functionality |
+| Gradle | Android build system |
+
+## Backend & Cloud Infrastructure
+
+| Technology | Purpose |
+|---|---|
+| Supabase Auth | User authentication |
+| Supabase PostgreSQL | Structured data storage |
+| Supabase Edge Functions | Server-side business logic |
+| Supabase Storage | Supported file storage |
+| Row Level Security | Database access protection |
+| Google Gemini AI | AI-powered processing |
+
+## Android Integrations
+
+- Android Speech Recognition.
+- Android Text-to-Speech.
+- Android Location Services.
+- Android Foreground Services.
+- Android Notifications.
+- Android SMS integration.
+- Android Health Connect.
+- Native device activity monitoring.
+
+## Development Tools
+
+- Visual Studio Code.
+- Android Studio.
+- Android SDK.
+- Gradle.
+- Git and GitHub.
+- Antigravity AI development environment.
+
+---
+
+# 🔐 Security Architecture
+
+Security is an important part of MamoriRx AI because the application handles personal healthcare-related information.
+
+### Security Principles
+
+1. **Backend-Controlled Secrets**  
+   Privileged API credentials must remain on the server.
+
+2. **Authentication**  
+   Supabase Auth manages user authentication and session workflows.
+
+3. **Database Protection**  
+   Supabase Row Level Security restricts access according to configured authorization policies.
+
+4. **Edge Function Validation**  
+   Backend functions validate requests and enforce the required authentication and authorization rules.
+
+5. **Sensitive Logging Protection**  
+   Passwords, tokens, API keys, and sensitive medical information should not be exposed in logs.
+
+6. **Android Permission Management**  
+   Camera, location, microphone, SMS, notifications, and health-related permissions are used according to their respective feature requirements.
+
+7. **Secure Configuration**  
+   Production credentials must not be committed to public repositories or exposed through frontend bundles.
+
+---
+
+# 📂 Project Structure
+
+The project uses a modular structure to separate screens, application services, reusable components, backend integrations, and native Android modules.
+
+```text
+MamoriRx-AI/
+│
+├── app/
+│   ├── Authentication Screens
+│   ├── Home Dashboard
+│   ├── Prescription Screens
+│   ├── Medicine Guide Screens
+│   ├── Family Health Screens
+│   ├── Reminder Screens
+│   ├── SOS Screens
+│   └── Application Navigation
+│
+├── components/
+│   ├── FloatingMedicineChatbox.tsx
+│   ├── Reusable UI Components
+│   └── Feature Components
+│
+├── modules/
+│   └── native-sos/
+│       ├── Android Native Implementation
+│       ├── Speech Recognition Bridge
+│       └── SOS Native Functionality
+│
+├── services/
+│   ├── Authentication Services
+│   ├── Prescription Services
+│   ├── Medicine Guide Services
+│   ├── Voice Services
+│   ├── Health Services
+│   └── API Integrations
+│
+├── supabase/
+│   └── functions/
+│       ├── extract-prescription/
+│       └── medicine-guide/
+│
+├── android/
+│   ├── app/
+│   ├── gradle/
+│   └── Native Android Configuration
+│
+├── assets/
+│   ├── Images
+│   ├── Icons
+│   ├── Fonts
+│   └── Application Assets
+│
+├── tests/
+│   └── Unit Tests
+│
+├── package.json
+├── tsconfig.json
+├── app.json
+└── README.md
+```
+
+*This is a logical architecture overview. Individual filenames and folders may differ in the actual repository.*
+
+---
+
+# 🚀 Getting Started
+
+## Prerequisites
+
+Install the following development tools:
+
+- Node.js
+- npm
+- Android Studio
+- Android SDK
+- Java Development Kit compatible with the project's Gradle configuration
+- Git
+- Supabase project access
+
+## 1. Clone the Repository
 
 ```bash
-# 1. Install dependencies
+git clone YOUR_GITHUB_REPOSITORY_URL
+```
+
+## 2. Enter the Project
+
+```bash
+cd med
+```
+
+## 3. Install Dependencies
+
+```bash
 npm install
-
-# 2. Configure public environment variables
-cp .env.example .env
-# Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY
-
-# 3. Validate TypeScript & tests
-npx tsc --noEmit
-node --test src/ai/ai-utils.test.mjs src/ai/voice-chat-config.test.mjs src/family-connect/member-drafts.test.mjs src/family-connect/voice-command-matcher.test.mjs src/health/health-calculations.test.mjs src/location/nearby-hospitals.test.mjs src/sos/double-tap-detector.test.mjs src/sos/voice-error-mapper.test.mjs src/sos/voice-phrase-matcher.test.mjs src/utils/i18n.test.mjs
 ```
 
-### Installing the Signed APK via ADB (Preserves App Data)
+## 4. Configure Environment Variables
 
-```powershell
-& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r "C:\med\android\app\build\outputs\apk\release\app-release.apk"
+Configure the required application and backend settings using the project's existing environment configuration.
+
+Never commit:
+
+- Gemini API keys.
+- Supabase service-role keys.
+- Private signing credentials.
+- Passwords or access tokens.
+
+Use backend-managed secrets for privileged API credentials.
+
+## 5. Start the Development Server
+
+```bash
+npx expo start
 ```
 
----
+## 6. Android Development Build
 
-## ◈ Supabase Backend Setup
+Use the existing Android native project and its configured build process.
 
-1. Apply migrations in the **Supabase SQL Editor** (in order):
-   - `supabase/migrations/20261231_mamori_family_connect.sql`
-   - `supabase/migrations/20261231_mamori_family_connect_grants_fix.sql`
-   - `supabase/migrations/20261231_mamori_family_connect_service_role_grants.sql`
-2. Configure Edge Function secrets (`GEMINI_API_KEY` — never put secret keys in `.env` or frontend code).
-3. Deploy Edge Functions:
-   - `supabase/functions/extract-prescription/index.ts`
-   - `supabase/functions/medicine-guide/index.ts`
-   - `supabase/functions/family-connect/index.ts`
+```bash
+cd android
+```
 
----
+```bash
+.\gradlew.bat assembleDebug
+```
 
-## ◈ Security Principles
+Return to the project root:
 
-- No API keys, `service_role` keys, or signing passwords are stored in frontend code or committed to Git.
-- Supabase Row Level Security (RLS) is enabled across all Family Connect tables (`mamori_profiles`, `family_connect_links`, `family_messages`, `device_push_tokens`).
-- Voice recordings are stored in a private Supabase Storage bucket (`family-voice-audio`) and streamed via short-lived (120s) signed URLs.
-- AI medicine guidance is educational only and always encourages confirming doses and safety with a doctor or pharmacist.
+```bash
+cd
