@@ -2,7 +2,7 @@
  * Core Domain Types for MediScan AI & Hidden SOS
  */
 
-export type SupportedLanguage = 'en' | 'ta';
+export type SupportedLanguage = 'en' | 'ta' | 'te';
 
 export type DocumentCategory =
   | 'prescriptions'
@@ -194,7 +194,7 @@ export type SOSEmergencyCategory =
   | 'other'
   | 'unknown';
 
-export type SOSTriggerSource = 'manual' | 'category' | 'shake' | 'fall';
+export type SOSTriggerSource = 'manual' | 'category' | 'shake' | 'fall' | 'voice';
 
 export type SOSDeliveryStatus =
   | 'pending'

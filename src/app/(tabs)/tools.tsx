@@ -21,6 +21,7 @@ import {
 } from '@/ai/medicine-database';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { useAppState } from '@/hooks/use-app-state';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { persistImageLocally } from '@/scanner/image-processor';
@@ -41,7 +42,7 @@ export default function ToolsScreen() {
   const [ttsText, setTtsText] = useState(
     'Paracetamol is used to reduce fever and relieve mild to moderate pain.'
   );
-  const [ttsLang, setTtsLang] = useState<'en' | 'ta'>(settings.language);
+  const [ttsLang, setTtsLang] = useState<'en' | 'ta' | 'te'>(settings.language);
   const [speaking, setSpeaking] = useState(false);
   const [busyPdf, setBusyPdf] = useState(false);
 
@@ -84,7 +85,7 @@ export default function ToolsScreen() {
       );
 
       const pdfUri = await generatePrescriptionPdf({
-        title: 'MediScan AI Exported PDF',
+        title: 'MamoriRx AI Exported PDF',
         pages,
         medicines: [],
       });
@@ -108,7 +109,7 @@ export default function ToolsScreen() {
     if (!ttsText.trim()) return;
     setSpeaking(true);
     Speech.speak(ttsText, {
-      language: ttsLang === 'ta' ? 'ta-IN' : 'en-US',
+      language: ttsLang === 'ta' ? 'ta-IN' : ttsLang === 'te' ? 'te-IN' : 'en-US',
       rate: settings.ttsRate,
       onDone: () => setSpeaking(false),
       onStopped: () => setSpeaking(false),
@@ -118,14 +119,32 @@ export default function ToolsScreen() {
 
   const tools = [
     {
-      title: 'Family Health',
-      desc: 'Manage family patient profiles, prescriptions & medicine timelines',
+      title: strings.familyConnect.title,
+      desc: strings.familyConnect.subtitle,
+      icon: 'chatbubbles-outline' as const,
+      onPress: () => router.push('/family-connect'),
+    },
+    {
+      title: strings.tools.healthTitle,
+      desc: strings.tools.healthDesc,
+      icon: 'fitness-outline' as const,
+      onPress: () => router.push('/health'),
+    },
+    {
+      title: strings.tools.hospitalsTitle,
+      desc: strings.tools.hospitalsDesc,
+      icon: 'medkit-outline' as const,
+      onPress: () => router.push('/hospitals'),
+    },
+    {
+      title: strings.tools.familyTitle,
+      desc: strings.tools.familyDesc,
       icon: 'people-outline' as const,
       onPress: () => router.push('/family'),
     },
     {
-      title: 'Device Temperature Monitor',
-      desc: 'Check Android thermal status, battery sensor & overheating warnings',
+      title: strings.tools.tempTitle,
+      desc: strings.tools.tempDesc,
       icon: 'thermometer-outline' as const,
       onPress: () => router.push('/temperature'),
     },
@@ -169,22 +188,28 @@ export default function ToolsScreen() {
   ];
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <Text style={[Typography.h1, { color: colors.text }]}>{strings.tools.title}</Text>
         <Text style={[Typography.body, { color: colors.textSecondary }]}>
           {strings.tools.subtitle}
         </Text>
 
+        <SectionHeader
+          title="Emergency & Care"
+          subtitle="Location, family profiles & device health"
+        />
         <View style={styles.grid}>
-          {tools.map((t) => (
+          {tools.slice(0, 4).map((t) => (
             <Pressable
               key={t.title}
               onPress={t.onPress}
               style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}>
               <Card style={styles.toolCard}>
                 <View style={[styles.toolIcon, { backgroundColor: colors.primarySoft }]}>
-                  <Ionicons name={t.icon} size={24} color={colors.primary} />
+                  <Ionicons name={t.icon} size={22} color={colors.primary} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[Typography.h3, { color: colors.text }]}>{t.title}</Text>
@@ -192,7 +217,33 @@ export default function ToolsScreen() {
                     {t.desc}
                   </Text>
                 </View>
-                <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              </Card>
+            </Pressable>
+          ))}
+        </View>
+
+        <SectionHeader
+          title="Documents & Medicines"
+          subtitle="Scanning, enhancement & educational lookup"
+        />
+        <View style={styles.grid}>
+          {tools.slice(4).map((t) => (
+            <Pressable
+              key={t.title}
+              onPress={t.onPress}
+              style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}>
+              <Card style={styles.toolCard}>
+                <View style={[styles.toolIcon, { backgroundColor: colors.primarySoft }]}>
+                  <Ionicons name={t.icon} size={22} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[Typography.h3, { color: colors.text }]}>{t.title}</Text>
+                  <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+                    {t.desc}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
               </Card>
             </Pressable>
           ))}
@@ -314,10 +365,12 @@ export default function ToolsScreen() {
           </View>
           <View style={{ padding: Spacing.base, gap: Spacing.md }}>
             <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
-              {(['en', 'ta'] as const).map((code) => (
+              {(['en', 'ta', 'te'] as const).map((code) => (
                 <Button
                   key={code}
-                  title={code === 'en' ? 'English' : 'தமிழ்'}
+                  title={
+                    code === 'en' ? 'English' : code === 'ta' ? 'தமிழ்' : 'తెలుగు'
+                  }
                   variant={ttsLang === code ? 'primary' : 'outline'}
                   onPress={() => setTtsLang(code)}
                   style={{ flex: 1 }}

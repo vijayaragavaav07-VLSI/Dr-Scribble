@@ -2,9 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useSegments } from 'expo-router';
+import * as Speech from 'expo-speech';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
+  AppState,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -36,6 +39,19 @@ import {
   askMedicineChat,
   fetchMedicineGuide,
 } from '@/ai/medicine-guide';
+import {
+  buildSpokenMedicineAnswer,
+  CHAT_VOICE_LANGUAGES,
+  detectTtsLocaleFromText,
+  getChatVoiceLanguage,
+  VOICE_SPEED_OPTIONS,
+} from '@/ai/voice-chat-config';
+import {
+  requestAndroidMicrophonePermission,
+  stopNativeVoiceSosTest,
+  subscribeToNativeVoiceTestProgress,
+  testNativeVoiceSosRecognition,
+} from '@/sos/native-sos-bridge';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { FadeSlideIn, TypingDots } from '@/components/ui/Motion';
@@ -51,6 +67,7 @@ const EXCLUDED_SEGMENTS = new Set([
   'hidden-sos',
   'sos-history',
   'scanner',
+  'hospitals',
 ]);
 
 const QUICK_QUESTIONS = [
@@ -134,6 +151,178 @@ export function FloatingMedicineChatbox() {
   const [analyzingImage, setAnalyzingImage] = useState(false);
   const [sendingChat, setSendingChat] = useState(false);
   const [question, setQuestion] = useState('');
+
+  // Multilingual Voice Mode state (STT + TTS)
+  const [voiceModeEnabled, setVoiceModeEnabled] = useState(false);
+  const [voiceLangId, setVoiceLangId] = useState<string>('auto');
+  const [showLangPicker, setShowLangPicker] = useState(false);
+  const [speechRate, setSpeechRate] = useState<number>(1.0);
+  const [isListening, setIsListening] = useState(false);
+  const [listeningPartial, setListeningPartial] = useState('');
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+  const [speechPaused, setSpeechPaused] = useState(false);
+
+  const [micPulseAnim] = useState(() => new Animated.Value(1));
+
+  useEffect(() => {
+    if (!isListening) {
+      micPulseAnim.setValue(1);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(micPulseAnim, {
+          toValue: 1.14,
+          duration: 500,
+          useNativeDriver: true,
+        }),
+        Animated.timing(micPulseAnim, {
+          toValue: 1,
+          duration: 500,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      micPulseAnim.setValue(1);
+    };
+  }, [isListening, micPulseAnim]);
+
+  const voiceLang = useMemo(
+    () => getChatVoiceLanguage(voiceLangId),
+    [voiceLangId]
+  );
+
+  // Stop speech/mic safely when modal closes, app backgrounds, or unmounts
+  useEffect(() => {
+    if (!open) {
+      void Speech.stop().catch(() => {});
+      void stopNativeVoiceSosTest().catch(() => {});
+    }
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState !== 'active') {
+        void Speech.stop().catch(() => {});
+        void stopNativeVoiceSosTest().catch(() => {});
+      }
+    });
+    return () => {
+      sub.remove();
+      void Speech.stop().catch(() => {});
+      void stopNativeVoiceSosTest().catch(() => {});
+    };
+  }, [open]);
+
+  const speakAiMessage = useCallback(
+    (msg: StoredChatMessage) => {
+      const spoken = buildSpokenMedicineAnswer(msg.text, msg.safetyReminder);
+      if (!spoken) return;
+      void Speech.stop().catch(() => {});
+      setSpeakingMsgId(msg.id);
+      setSpeechPaused(false);
+      const locale =
+        voiceLang.id === 'auto'
+          ? detectTtsLocaleFromText(spoken, 'en-IN')
+          : voiceLang.ttsLocale;
+      Speech.speak(spoken, {
+        language: locale,
+        rate: speechRate,
+        onDone: () => {
+          setSpeakingMsgId((prev) => (prev === msg.id ? null : prev));
+          setSpeechPaused(false);
+        },
+        onStopped: () => {
+          setSpeakingMsgId((prev) => (prev === msg.id ? null : prev));
+          setSpeechPaused(false);
+        },
+        onError: () => {
+          setSpeakingMsgId((prev) => (prev === msg.id ? null : prev));
+          setSpeechPaused(false);
+        },
+      });
+    },
+    [speechRate, voiceLang]
+  );
+
+  const handleTogglePauseResume = useCallback(async () => {
+    try {
+      if (speechPaused) {
+        await Speech.resume();
+        setSpeechPaused(false);
+      } else {
+        await Speech.pause();
+        setSpeechPaused(true);
+      }
+    } catch {
+      void Speech.stop().catch(() => {});
+      setSpeakingMsgId(null);
+      setSpeechPaused(false);
+    }
+  }, [speechPaused]);
+
+  const handleStopSpeaking = useCallback(() => {
+    void Speech.stop().catch(() => {});
+    setSpeakingMsgId(null);
+    setSpeechPaused(false);
+  }, []);
+
+  const handleToggleMic = useCallback(async () => {
+    setVoiceError(null);
+    if (isListening) {
+      await stopNativeVoiceSosTest().catch(() => {});
+      setIsListening(false);
+      return;
+    }
+    // Interrupt AI voice before listening
+    if (speakingMsgId) {
+      handleStopSpeaking();
+    }
+    const micGranted = await requestAndroidMicrophonePermission();
+    if (!micGranted) {
+      setVoiceError('Microphone permission denied. Allow microphone access to use voice input.');
+      return;
+    }
+    setIsListening(true);
+    setListeningPartial('');
+    const unsub = subscribeToNativeVoiceTestProgress((ev) => {
+      if (ev.transcript) {
+        setListeningPartial(ev.transcript);
+      }
+    });
+    try {
+      const result = await testNativeVoiceSosRecognition(
+        '__chat_voice__',
+        voiceLang.sttLocale
+      );
+      if (result.transcript && result.transcript.trim()) {
+        const recognized = result.transcript.trim();
+        setQuestion((prev) => (prev.trim() ? `${prev.trim()} ${recognized}` : recognized));
+        setVoiceError(null);
+      } else if (!result.recognizedSpeech) {
+        setVoiceError(
+          result.error ||
+            `Could not recognize speech (${voiceLang.label}). Check microphone or language pack.`
+        );
+      } else {
+        setVoiceError('No speech detected. Please tap the mic and speak clearly.');
+      }
+    } catch {
+      setVoiceError('Voice recognition is unavailable on this device.');
+    } finally {
+      unsub();
+      setIsListening(false);
+      setListeningPartial('');
+    }
+  }, [handleStopSpeaking, isListening, speakingMsgId, voiceLang]);
+
+  const handleCancelListening = useCallback(() => {
+    void stopNativeVoiceSosTest().catch(() => {});
+    setIsListening(false);
+    setListeningPartial('');
+    setVoiceError(null);
+  }, []);
 
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
@@ -268,7 +457,7 @@ export function FloatingMedicineChatbox() {
         }
         const res = await ImagePicker.launchCameraAsync({
           mediaTypes: ['images'],
-          quality: 0.8,
+          quality: 0.72,
         });
         if (!res.canceled && res.assets?.[0]?.uri) {
           setPreviewUri(res.assets[0].uri);
@@ -284,7 +473,7 @@ export function FloatingMedicineChatbox() {
         }
         const res = await ImagePicker.launchImageLibraryAsync({
           mediaTypes: ['images'],
-          quality: 0.8,
+          quality: 0.72,
         });
         if (!res.canceled && res.assets?.[0]?.uri) {
           setPreviewUri(res.assets[0].uri);
@@ -507,6 +696,7 @@ export function FloatingMedicineChatbox() {
         otherMedicines: [],
         question: q,
         history: nextHistory,
+        preferredLanguage: voiceLang.promptName,
       });
 
       if (res.reply) {
@@ -525,6 +715,9 @@ export function FloatingMedicineChatbox() {
           messages: [...s.messages, aiMsg],
           updatedAt: aiMsg.timestamp,
         }));
+        if (voiceModeEnabled) {
+          speakAiMessage(aiMsg);
+        }
       } else {
         const errMsg: StoredChatMessage = {
           id: makeChatId('ai-err'),
@@ -578,7 +771,7 @@ export function FloatingMedicineChatbox() {
                 transform: [{ scale: pressed ? 0.96 : 1 }],
               },
             ]}>
-            <Ionicons name="chatbubble-ellipses" size={20} color="#FFFFFF" />
+            <Ionicons name="chatbubble-ellipses" size={19} color="#04101D" />
             <Text style={styles.fabLabel}>AI</Text>
           </Pressable>
         </>
@@ -781,6 +974,156 @@ export function FloatingMedicineChatbox() {
                   </Text>
                 </View>
 
+                {/* Multilingual Voice Mode Toolbar */}
+                <View
+                  style={[
+                    styles.voiceToolbar,
+                    {
+                      backgroundColor: colors.surface,
+                      borderBottomColor: colors.border,
+                    },
+                  ]}>
+                  <Pressable
+                    onPress={() => {
+                      const next = !voiceModeEnabled;
+                      setVoiceModeEnabled(next);
+                      if (!next && speakingMsgId) {
+                        handleStopSpeaking();
+                      }
+                    }}
+                    accessibilityLabel="Toggle Voice Mode"
+                    style={[
+                      styles.voiceModePill,
+                      {
+                        backgroundColor: voiceModeEnabled
+                          ? colors.primary
+                          : colors.background,
+                        borderColor: voiceModeEnabled
+                          ? colors.primary
+                          : colors.border,
+                      },
+                    ]}>
+                    <Ionicons
+                      name={voiceModeEnabled ? 'volume-high' : 'volume-mute-outline'}
+                      size={15}
+                      color={voiceModeEnabled ? '#FFFFFF' : colors.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        Typography.small,
+                        {
+                          color: voiceModeEnabled ? '#FFFFFF' : colors.text,
+                          fontWeight: '700',
+                        },
+                      ]}>
+                      Voice Mode {voiceModeEnabled ? 'ON' : 'OFF'}
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => setShowLangPicker((v) => !v)}
+                    accessibilityLabel="Select voice language"
+                    style={[
+                      styles.voiceModePill,
+                      {
+                        backgroundColor: colors.background,
+                        borderColor: colors.border,
+                      },
+                    ]}>
+                    <Ionicons
+                      name="language-outline"
+                      size={15}
+                      color={colors.primary}
+                    />
+                    <Text
+                      style={[
+                        Typography.small,
+                        { color: colors.text, fontWeight: '600' },
+                      ]}>
+                      {voiceLang.nativeLabel}
+                    </Text>
+                    <Ionicons
+                      name={showLangPicker ? 'chevron-up' : 'chevron-down'}
+                      size={13}
+                      color={colors.textSecondary}
+                    />
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => {
+                      const idx = VOICE_SPEED_OPTIONS.indexOf(
+                        speechRate as (typeof VOICE_SPEED_OPTIONS)[number]
+                      );
+                      const next =
+                        VOICE_SPEED_OPTIONS[(idx + 1) % VOICE_SPEED_OPTIONS.length];
+                      setSpeechRate(next);
+                    }}
+                    accessibilityLabel="Change speech speed"
+                    style={[
+                      styles.speedPill,
+                      {
+                        backgroundColor: colors.background,
+                        borderColor: colors.border,
+                      },
+                    ]}>
+                    <Text
+                      style={[
+                        Typography.small,
+                        { color: colors.primary, fontWeight: '700' },
+                      ]}>
+                      {speechRate.toFixed(2).replace(/\.00$/, '.0')}×
+                    </Text>
+                  </Pressable>
+                </View>
+
+                {showLangPicker && (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    style={[
+                      styles.langPickerScroll,
+                      {
+                        backgroundColor: colors.surface,
+                        borderBottomColor: colors.border,
+                      },
+                    ]}
+                    contentContainerStyle={styles.langPickerRow}>
+                    {CHAT_VOICE_LANGUAGES.map((lang) => {
+                      const active = lang.id === voiceLangId;
+                      return (
+                        <Pressable
+                          key={lang.id}
+                          onPress={() => {
+                            setVoiceLangId(lang.id);
+                            setShowLangPicker(false);
+                          }}
+                          style={[
+                            styles.langChip,
+                            {
+                              backgroundColor: active
+                                ? colors.primary
+                                : colors.background,
+                              borderColor: active
+                                ? colors.primary
+                                : colors.border,
+                            },
+                          ]}>
+                          <Text
+                            style={[
+                              Typography.small,
+                              {
+                                color: active ? '#FFFFFF' : colors.text,
+                                fontWeight: active ? '700' : '500',
+                              },
+                            ]}>
+                            {lang.nativeLabel}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                )}
+
                 {/* Scrollable Chat Conversation */}
                 <ScrollView
                   ref={scrollRef}
@@ -814,7 +1157,7 @@ export function FloatingMedicineChatbox() {
                               Typography.body,
                               { color: colors.text, flex: 1, lineHeight: 21 },
                             ]}>
-                            Hi! I&apos;m CareShield AI, your personal medicine assistant.
+                            Hi! I&apos;m MamoriRx AI, your personal medicine assistant.
                           </Text>
                         </View>
                       </FadeSlideIn>
@@ -846,7 +1189,7 @@ export function FloatingMedicineChatbox() {
                                   Typography.small,
                                   { color: colors.primary, fontWeight: '700' },
                                 ]}>
-                                CareShield AI
+                                MamoriRx AI
                               </Text>
                               {msg.isUncertain && (
                                 <Badge label="Verify Manually" tone="warning" />
@@ -898,6 +1241,70 @@ export function FloatingMedicineChatbox() {
                                 minute: '2-digit',
                               })}
                             </Text>
+                            {!isUser && !msg.failed && (
+                              <View style={styles.ttsControlsRow}>
+                                {speakingMsgId === msg.id ? (
+                                  <>
+                                    <Pressable
+                                      onPress={() => void handleTogglePauseResume()}
+                                      accessibilityLabel={
+                                        speechPaused ? 'Resume speech' : 'Pause speech'
+                                      }
+                                      style={[
+                                        styles.ttsPill,
+                                        { borderColor: colors.primary },
+                                      ]}>
+                                      <Ionicons
+                                        name={speechPaused ? 'play' : 'pause'}
+                                        size={13}
+                                        color={colors.primary}
+                                      />
+                                      <Text
+                                        style={[
+                                          Typography.small,
+                                          { color: colors.primary, fontWeight: '700' },
+                                        ]}>
+                                        {speechPaused ? 'Resume' : 'Pause'}
+                                      </Text>
+                                    </Pressable>
+                                    <Pressable
+                                      onPress={handleStopSpeaking}
+                                      accessibilityLabel="Stop speech"
+                                      style={[
+                                        styles.ttsPill,
+                                        { borderColor: colors.error },
+                                      ]}>
+                                      <Ionicons
+                                        name="stop"
+                                        size={13}
+                                        color={colors.error}
+                                      />
+                                    </Pressable>
+                                  </>
+                                ) : (
+                                  <Pressable
+                                    onPress={() => speakAiMessage(msg)}
+                                    accessibilityLabel="Read response aloud"
+                                    style={[
+                                      styles.ttsPill,
+                                      { borderColor: colors.border },
+                                    ]}>
+                                    <Ionicons
+                                      name="volume-high-outline"
+                                      size={13}
+                                      color={colors.primary}
+                                    />
+                                    <Text
+                                      style={[
+                                        Typography.small,
+                                        { color: colors.primary, fontWeight: '600' },
+                                      ]}>
+                                      Listen
+                                    </Text>
+                                  </Pressable>
+                                )}
+                              </View>
+                            )}
                             {msg.failed &&
                               (msg.retryQuestion || msg.retryImageUri) && (
                                 <Pressable
@@ -954,7 +1361,7 @@ export function FloatingMedicineChatbox() {
                           ]}>
                           {analyzingImage
                             ? 'Analyzing medicine image...'
-                            : 'CareShield AI is typing...'}
+                            : 'MamoriRx AI is typing...'}
                         </Text>
                       </View>
                     </View>
@@ -1025,6 +1432,81 @@ export function FloatingMedicineChatbox() {
                   ))}
                 </ScrollView>
 
+                {/* Listening / Voice Error Banners */}
+                {isListening && (
+                  <View
+                    style={[
+                      styles.listeningBanner,
+                      {
+                        backgroundColor: colors.primarySoft,
+                        borderColor: colors.primary,
+                      },
+                    ]}>
+                    <Animated.View
+                      style={{
+                        transform: [{ scale: micPulseAnim }],
+                      }}>
+                      <Ionicons name="radio" size={18} color={colors.error} />
+                    </Animated.View>
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={[
+                          Typography.small,
+                          { color: colors.primaryDark, fontWeight: '700' },
+                        ]}>
+                        Listening ({voiceLang.label})...
+                      </Text>
+                      {listeningPartial ? (
+                        <Text
+                          style={[Typography.small, { color: colors.text }]}
+                          numberOfLines={2}>
+                          {listeningPartial}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Pressable
+                      onPress={() => void handleToggleMic()}
+                      style={[
+                        styles.listenActionBtn,
+                        { backgroundColor: colors.primary },
+                      ]}>
+                      <Text style={[Typography.small, { color: '#FFFFFF', fontWeight: '700' }]}>
+                        Stop
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={handleCancelListening}
+                      style={[
+                        styles.listenActionBtn,
+                        { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+                      ]}>
+                      <Text style={[Typography.small, { color: colors.textSecondary, fontWeight: '700' }]}>
+                        Cancel
+                      </Text>
+                    </Pressable>
+                  </View>
+                )}
+
+                {voiceError && !isListening && (
+                  <View
+                    style={[
+                      styles.voiceErrorBanner,
+                      {
+                        backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                        borderColor: colors.error,
+                      },
+                    ]}>
+                    <Ionicons name="alert-circle-outline" size={15} color={colors.error} />
+                    <Text
+                      style={[Typography.small, { color: colors.error, flex: 1 }]}>
+                      {voiceError}
+                    </Text>
+                    <Pressable onPress={() => setVoiceError(null)}>
+                      <Ionicons name="close" size={16} color={colors.error} />
+                    </Pressable>
+                  </View>
+                )}
+
                 {/* Input Bar */}
                 <View
                   style={[
@@ -1060,10 +1542,38 @@ export function FloatingMedicineChatbox() {
                       color={colors.primary}
                     />
                   </Pressable>
+                  <Animated.View
+                    style={{
+                      transform: [{ scale: isListening ? micPulseAnim : 1 }],
+                    }}>
+                    <Pressable
+                      onPress={() => void handleToggleMic()}
+                      accessibilityLabel={
+                        isListening ? 'Stop voice input' : 'Speak medicine question'
+                      }
+                      style={({ pressed }) => [
+                        styles.micBtn,
+                        {
+                          backgroundColor: isListening
+                            ? '#EF4444'
+                            : colors.primarySoft,
+                          borderColor: isListening ? '#EF4444' : colors.primary,
+                          opacity: pressed ? 0.85 : 1,
+                        },
+                      ]}>
+                      <Ionicons
+                        name={isListening ? 'stop' : 'mic'}
+                        size={21}
+                        color={isListening ? '#FFFFFF' : colors.primaryDark}
+                      />
+                    </Pressable>
+                  </Animated.View>
                   <TextInput
                     value={question}
                     onChangeText={setQuestion}
-                    placeholder="Ask about a medicine..."
+                    placeholder={
+                      isListening ? 'Listening...' : 'Ask about a medicine...'
+                    }
                     placeholderTextColor={colors.textMuted}
                     style={[
                       styles.textInput,
@@ -1108,12 +1618,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     paddingHorizontal: 14,
-    height: 46,
+    height: 44,
     borderRadius: Radii.pill,
+    borderWidth: 1,
+    borderColor: '#2DD4BF',
     zIndex: 50,
   },
   fabLabel: {
-    color: '#FFFFFF',
+    color: '#04101D',
     fontSize: 13,
     fontWeight: '700',
   },
@@ -1273,20 +1785,31 @@ const styles = StyleSheet.create({
   inputBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: Spacing.base,
+    gap: 6,
+    paddingHorizontal: 12,
     paddingVertical: 10,
     borderTopWidth: 1,
   },
   mediaIconBtn: {
-    width: 40,
-    height: 40,
+    width: 38,
+    height: 38,
     borderRadius: Radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
+  },
+  micBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: Radii.pill,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
   textInput: {
     flex: 1,
+    minWidth: 0,
     borderWidth: 1,
     borderRadius: Radii.pill,
     paddingHorizontal: 14,
@@ -1299,5 +1822,86 @@ const styles = StyleSheet.create({
     borderRadius: Radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
+  },
+  voiceToolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: Spacing.base,
+    paddingVertical: 7,
+    borderBottomWidth: 1,
+  },
+  voiceModePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderWidth: 1,
+    borderRadius: Radii.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  speedPill: {
+    marginLeft: 'auto',
+    borderWidth: 1,
+    borderRadius: Radii.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  langPickerScroll: {
+    flexGrow: 0,
+    borderBottomWidth: 1,
+  },
+  langPickerRow: {
+    paddingHorizontal: Spacing.base,
+    paddingVertical: 7,
+    gap: 7,
+  },
+  langChip: {
+    borderWidth: 1,
+    borderRadius: Radii.pill,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+  },
+  ttsControlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  ttsPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderRadius: Radii.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  listeningBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: Spacing.base,
+    marginBottom: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+  },
+  listenActionBtn: {
+    borderRadius: Radii.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  voiceErrorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginHorizontal: Spacing.base,
+    marginBottom: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: Radii.md,
+    borderWidth: 1,
   },
 });

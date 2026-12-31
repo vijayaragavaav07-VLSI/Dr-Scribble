@@ -56,8 +56,15 @@ export default function OnboardingScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
-        <View style={[styles.illustration, { backgroundColor: colors.primarySoft }]}>
-          <Ionicons name={current.icon} size={64} color={colors.primary} />
+        <View
+          style={[
+            styles.illustration,
+            {
+              backgroundColor: colors.primarySoft,
+              borderColor: colors.primary,
+            },
+          ]}>
+          <Ionicons name={current.icon} size={46} color={colors.primary} />
         </View>
 
         <Text style={[Typography.display, { color: colors.text, textAlign: 'center' }]}>
@@ -98,6 +105,7 @@ export default function OnboardingScreen() {
                 [
                   { code: 'en', label: 'English' },
                   { code: 'ta', label: 'தமிழ் (Tamil)' },
+                  { code: 'te', label: 'తెలుగు (Telugu)' },
                 ] as const
               ).map((lang) => {
                 const active = settings.language === lang.code;
@@ -215,9 +223,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   illustration: {
-    width: 132,
-    height: 132,
-    borderRadius: Radii.pill,
+    width: 96,
+    height: 96,
+    borderRadius: Radii.xl,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.xl,

@@ -1,11 +1,35 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.SEND_SMS" />
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+  <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+  <uses-permission android:name="android.permission.health.READ_STEPS" />
+  <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+  <uses-permission android:name="android.permission.health.READ_DISTANCE" />
+  <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
+  <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION" />
+  <uses-permission android:name="android.permission.health.READ_SLEEP" />
+
+  <queries>
+    <package android:name="com.google.android.apps.healthdata" />
+    <intent>
+      <action android:name="android.health.connect.action.HEALTH_HOME_SETTINGS" />
+    </intent>
+    <intent>
+      <action android:name="android.speech.RecognitionService" />
+    </intent>
+    <intent>
+      <action android:name="android.speech.action.GET_LANGUAGE_DETAILS" />
+    </intent>
+  </queries>
 
   <application>
     <service
@@ -17,6 +41,30 @@
         android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
         android:value="User-configured emergency shake detection" />
     </service>
+
+    <service
+      android:name="com.mediscan.sos.SOSVoiceService"
+      android:enabled="true"
+      android:exported="false"
+      android:foregroundServiceType="microphone" />
+
+    <service
+      android:name="com.mediscan.sos.SOSLocationService"
+      android:enabled="true"
+      android:exported="false"
+      android:foregroundServiceType="location" />
+
+    <service
+      android:name="com.mediscan.sos.StepCounterService"
+      android:enabled="true"
+      android:exported="false"
+      android:foregroundServiceType="health" />
+
+    <service
+      android:name="com.mediscan.sos.FamilyConnectSyncJobService"
+      android:enabled="true"
+      android:exported="false"
+      android:permission="android.permission.BIND_JOB_SERVICE" />
 
     <receiver
       android:name="com.mediscan.sos.SOSBootReceiver"

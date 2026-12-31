@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import { sanitizeBackendError } from '@/ai/ai-utils';
 import { matchMedicineByName } from '@/ai/medicine-database';
 import { getSupabaseClient } from '@/backend/supabase-client';
@@ -43,10 +45,73 @@ export const SUGGESTED_MEDICINE_QUESTIONS = [
 ] as const;
 
 const MAX_GUIDE_CACHE_ENTRIES = 25;
+const GUIDE_STORAGE_KEY = '@mediscan/medicine_guide_cache_v1';
+const GUIDE_TTL_MS = 24 * 60 * 60 * 1000;
 const guideSessionCache = new Map<string, MedicineGuideData>();
+const inFlightGuides = new Map<
+  string,
+  Promise<{ guide: MedicineGuideData | null; error?: string }>
+>();
+const inFlightChats = new Map<
+  string,
+  Promise<{
+    reply?: {
+      answer: string;
+      isUncertain: boolean;
+      seekDoctorAdvice: boolean;
+      safetyReminder?: string | null;
+    };
+    error?: string;
+  }>
+>();
 
 export function clearMedicineGuideCache(): void {
   guideSessionCache.clear();
+  void AsyncStorage.removeItem(GUIDE_STORAGE_KEY).catch(() => {});
+}
+
+async function readPersistentGuideCache(
+  key: string
+): Promise<MedicineGuideData | null> {
+  try {
+    const raw = await AsyncStorage.getItem(GUIDE_STORAGE_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw) as Record<
+      string,
+      { savedAt: number; guide: MedicineGuideData }
+    >;
+    const entry = map[key];
+    if (!entry) return null;
+    if (Date.now() - entry.savedAt > GUIDE_TTL_MS) return null;
+    return entry.guide;
+  } catch {
+    return null;
+  }
+}
+
+async function writePersistentGuideCache(
+  key: string,
+  guide: MedicineGuideData
+): Promise<void> {
+  try {
+    const raw = await AsyncStorage.getItem(GUIDE_STORAGE_KEY);
+    const map = raw
+      ? (JSON.parse(raw) as Record<
+          string,
+          { savedAt: number; guide: MedicineGuideData }
+        >)
+      : {};
+    map[key] = { savedAt: Date.now(), guide };
+    const entries = Object.entries(map)
+      .sort((a, b) => b[1].savedAt - a[1].savedAt)
+      .slice(0, MAX_GUIDE_CACHE_ENTRIES);
+    await AsyncStorage.setItem(
+      GUIDE_STORAGE_KEY,
+      JSON.stringify(Object.fromEntries(entries))
+    );
+  } catch {
+    // ignore cache write failure
+  }
 }
 
 function makeGuideCacheKey(med: ExtractedMedicine): string {
@@ -118,13 +183,13 @@ export async function fetchMedicineGuide(
   if (!token) {
     const local = buildLocalGuideFallback(
       med,
-      'Sign in to CareShield AI for live Gemini details. Showing local reference.'
+      'Sign in to MamoriRx AI for live Gemini details. Showing local reference.'
     );
     return local
       ? { guide: local }
       : {
           guide: null,
-          error: 'Please sign in with your CareShield AI account to load AI medicine details.',
+          error: 'Please sign in with your MamoriRx AI account to load AI medicine details.',
         };
   }
 
@@ -134,13 +199,28 @@ export async function fetchMedicineGuide(
     return { guide: cached };
   }
 
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25_000);
+  const persisted = await readPersistentGuideCache(cacheKey);
+  if (persisted) {
+    guideSessionCache.set(cacheKey, persisted);
+    return { guide: persisted };
+  }
 
-    let res: Response;
+  const existingReq = inFlightGuides.get(cacheKey);
+  if (existingReq) {
+    return existingReq;
+  }
+
+  const reqPromise = (async (): Promise<{
+    guide: MedicineGuideData | null;
+    error?: string;
+  }> => {
     try {
-      res = await fetch(`${supabaseUrl}/functions/v1/medicine-guide`, {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20_000);
+
+      let res: Response;
+      try {
+        res = await fetch(`${supabaseUrl}/functions/v1/medicine-guide`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -195,6 +275,7 @@ export async function fetchMedicineGuide(
       }
     }
     guideSessionCache.set(cacheKey, resultGuide);
+    void writePersistentGuideCache(cacheKey, resultGuide);
 
     return {
       guide: resultGuide,
@@ -207,6 +288,14 @@ export async function fetchMedicineGuide(
     const local = buildLocalGuideFallback(med, `${reason} Showing local reference.`);
     return local ? { guide: local } : { guide: null, error: reason };
   }
+  })();
+
+  inFlightGuides.set(cacheKey, reqPromise);
+  try {
+    return await reqPromise;
+  } finally {
+    inFlightGuides.delete(cacheKey);
+  }
 }
 
 export async function askMedicineChat(params: {
@@ -214,6 +303,7 @@ export async function askMedicineChat(params: {
   otherMedicines: string[];
   question: string;
   history: MedicineChatMessage[];
+  preferredLanguage?: string;
 }): Promise<{
   reply?: {
     answer: string;
@@ -244,25 +334,33 @@ export async function askMedicineChat(params: {
   const token = sessionData.session?.access_token;
   if (!token) {
     return {
-      error: 'Please sign in with your CareShield AI account to use the AI chatbox.',
+      error: 'Please sign in with your MamoriRx AI account to use the AI chatbox.',
     };
   }
 
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25_000);
+  const langKey = (params.preferredLanguage ?? 'auto').toLowerCase();
+  const chatDedupKey = `${name.toLowerCase()}::${langKey}::${question.toLowerCase()}`;
+  const existingChat = inFlightChats.get(chatDedupKey);
+  if (existingChat) {
+    return existingChat;
+  }
 
-    let res: Response;
+  const chatPromise = (async () => {
     try {
-      res = await fetch(`${supabaseUrl}/functions/v1/medicine-guide`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: publishableKey,
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          action: 'chat',
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20_000);
+
+      let res: Response;
+      try {
+        res = await fetch(`${supabaseUrl}/functions/v1/medicine-guide`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: publishableKey,
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            action: 'chat',
           medicineName: name,
           brandName: params.medicine.brandName || undefined,
           strength: params.medicine.strength || undefined,
@@ -272,6 +370,7 @@ export async function askMedicineChat(params: {
             (m) => m.trim().toLowerCase() !== name.toLowerCase()
           ),
           question,
+          preferredLanguage: params.preferredLanguage || 'auto',
           history: params.history.slice(-6).map((h) => ({
             role: h.role,
             text: h.text,
@@ -314,5 +413,13 @@ export async function askMedicineChat(params: {
           ? 'Chat request timed out. Please try again.'
           : 'Network error reaching AI chat service.',
     };
+  }
+  })();
+
+  inFlightChats.set(chatDedupKey, chatPromise);
+  try {
+    return await chatPromise;
+  } finally {
+    inFlightChats.delete(chatDedupKey);
   }
 }

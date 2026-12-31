@@ -34,10 +34,15 @@ export interface SOSSettings {
   videoRecordingEnabled: boolean;
   autoSmsEnabled: boolean;
   locationSharingEnabled: boolean;
+  liveLocationTrackingEnabled: boolean;
+  liveLocationIntervalSeconds: 60 | 120 | 300;
   cancellationCountdownSeconds: number;
   recordingRetentionDays: 7 | 30 | 0;
   testModeEnabled: boolean;
   customAlertMessage: string;
+  voiceSosEnabled: boolean;
+  voiceSosPhrase: string;
+  voiceSosLanguage: string;
 }
 
 export const DEFAULT_SOS_SETTINGS: SOSSettings = {
@@ -51,10 +56,15 @@ export const DEFAULT_SOS_SETTINGS: SOSSettings = {
   videoRecordingEnabled: true,
   autoSmsEnabled: false,
   locationSharingEnabled: true,
+  liveLocationTrackingEnabled: true,
+  liveLocationIntervalSeconds: 120,
   cancellationCountdownSeconds: 10,
   recordingRetentionDays: 7,
   testModeEnabled: true,
   customAlertMessage: '',
+  voiceSosEnabled: false,
+  voiceSosPhrase: 'CareShield SOS',
+  voiceSosLanguage: 'en-IN',
 };
 
 async function readSecureJson<T>(key: string): Promise<T | null> {
@@ -179,7 +189,7 @@ export function buildSosAlertMessage(params: {
     SOS_CATEGORIES[SOS_CATEGORIES.length - 1];
   const locationLine =
     params.latitude !== undefined && params.longitude !== undefined
-      ? `https://maps.google.com/?q=${params.latitude},${params.longitude}`
+      ? `https://www.google.com/maps?q=${params.latitude},${params.longitude}`
       : 'Unavailable (GPS disabled or permission denied)';
 
   const body = params.customMessage?.trim() || meta.defaultMessage;
@@ -189,4 +199,21 @@ export function buildSosAlertMessage(params: {
   const prefix = params.isTest ? '[TEST MODE] ' : '';
 
   return `${prefix}EMERGENCY SOS ALERT\n\n${sender}Emergency Type: ${meta.name}\nEvent ID: ${params.eventId}\nTime: ${params.timestamp}\nLocation: ${locationLine}\n\n${body}\n\nPlease contact me or check my location.`;
+}
+
+export function buildSosLiveLocationUpdateMessage(params: {
+  eventId: string;
+  timestamp: string;
+  latitude: number;
+  longitude: number;
+  updateNumber: number;
+  profile?: EmergencyProfile;
+  isTest?: boolean;
+}): string {
+  const sender = params.profile?.displayName?.trim()
+    ? `From: ${params.profile.displayName.trim()}\n`
+    : '';
+  const prefix = params.isTest ? '[TEST MODE] ' : '';
+  const mapsUrl = `https://www.google.com/maps?q=${params.latitude},${params.longitude}`;
+  return `${prefix}LIVE SOS LOCATION UPDATE #${params.updateNumber}\n\n${sender}Event ID: ${params.eventId}\nTime: ${params.timestamp}\nUpdated Location: ${mapsUrl}`;
 }

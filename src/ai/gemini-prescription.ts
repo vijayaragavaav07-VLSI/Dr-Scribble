@@ -9,6 +9,12 @@ import type { ExtractedMedicine } from '@/types';
 
 export type ExtractionSource = 'gemini' | 'local_fallback';
 
+export type ExtractionStage =
+  | 'preparing'
+  | 'analyzing'
+  | 'identifying'
+  | 'finalizing';
+
 export interface GeminiExtractionResponse {
   source: ExtractionSource;
   statusMessage: string;
@@ -18,6 +24,7 @@ export interface GeminiExtractionResponse {
   prescriptionDate: string;
   notes: string;
   medicines: ExtractedMedicine[];
+  latencyMs?: number;
 }
 
 interface RawGeminiMedicine {
@@ -43,6 +50,7 @@ interface RawGeminiPayload {
 }
 
 const MAX_BASE64_CHARS = 7 * 1024 * 1024; // ~5.25 MB binary
+const inFlightExtractions = new Map<string, Promise<GeminiExtractionResponse>>();
 
 function fallbackResult(
   rawOcrText: string,
@@ -119,8 +127,32 @@ function mapGeminiMedicines(items: RawGeminiMedicine[]): ExtractedMedicine[] {
  */
 export async function extractPrescriptionWithGemini(
   imageUri: string,
-  rawOcrText = ''
+  rawOcrText = '',
+  onStageChange?: (stage: ExtractionStage) => void
 ): Promise<GeminiExtractionResponse> {
+  const existing = inFlightExtractions.get(imageUri);
+  if (existing) {
+    return existing;
+  }
+
+  const task = runExtractPrescriptionWithGemini(
+    imageUri,
+    rawOcrText,
+    onStageChange
+  ).finally(() => {
+    inFlightExtractions.delete(imageUri);
+  });
+
+  inFlightExtractions.set(imageUri, task);
+  return task;
+}
+
+async function runExtractPrescriptionWithGemini(
+  imageUri: string,
+  rawOcrText = '',
+  onStageChange?: (stage: ExtractionStage) => void
+): Promise<GeminiExtractionResponse> {
+  const startedAt = Date.now();
   const { url: supabaseUrl, publishableKey: supabaseAnonKey, isConfigured } =
     getPublicSupabaseConfig();
   const supabase = getSupabaseClient();
@@ -137,13 +169,14 @@ export async function extractPrescriptionWithGemini(
   if (!accessToken) {
     return fallbackResult(
       rawOcrText,
-      'Please sign in with your CareShield AI account in Settings to use Gemini AI.'
+      'Please sign in with your MamoriRx AI account in Settings to use Gemini AI.'
     );
   }
 
   try {
-    // Resize & compress as JPEG (max 1100px, 80% quality) for reliable mobile uploads
-    const optimizedUri = await optimizeForExport(imageUri, 'jpeg', 1100, 0.8);
+    onStageChange?.('preparing');
+    // Resize & compress as JPEG (max 960px, 72% quality) for faster mobile upload & OCR
+    const optimizedUri = await optimizeForExport(imageUri, 'jpeg', 960, 0.72);
     const imageBase64 = await FileSystem.readAsStringAsync(optimizedUri, {
       encoding: FileSystem.EncodingType.Base64,
     });
@@ -155,8 +188,9 @@ export async function extractPrescriptionWithGemini(
       );
     }
 
+    onStageChange?.('analyzing');
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 30_000);
+    const timeoutId = setTimeout(() => controller.abort(), 22_000);
 
     let res: Response;
     try {
@@ -180,6 +214,7 @@ export async function extractPrescriptionWithGemini(
       clearTimeout(timeoutId);
     }
 
+    onStageChange?.('identifying');
     const rawText = await res.text();
     let json: {
       code?: string;
@@ -263,6 +298,7 @@ export async function extractPrescriptionWithGemini(
       );
     }
 
+    onStageChange?.('finalizing');
     const data = json.data;
     return {
       source: 'gemini',
@@ -283,11 +319,12 @@ export async function extractPrescriptionWithGemini(
           ? data.additionalNotes.trim()
           : '',
       medicines: mapGeminiMedicines(data.medicines ?? []),
+      latencyMs: Date.now() - startedAt,
     };
   } catch (err) {
     const reason =
       err instanceof Error && err.name === 'AbortError'
-        ? 'Gemini request timed out after 30s (try a clearer/smaller photo or check mobile signal).'
+        ? 'Gemini request timed out after 22s (try a clearer/smaller photo or check mobile signal).'
         : 'Network connection failed while reaching Supabase.';
     return fallbackResult(rawOcrText, reason);
   }

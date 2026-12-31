@@ -35,7 +35,7 @@ export interface AppSettings {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   language: 'en',
-  themeMode: 'system',
+  themeMode: 'dark',
   notificationsEnabled: true,
   autoEnhanceScans: true,
   ttsRate: 0.95,

@@ -149,7 +149,7 @@ export default function AuthScreen() {
               <Ionicons name="medical" size={32} color={colors.primary} />
             </View>
             <Text style={[Typography.h1, { color: colors.text }]}>
-              CareShield AI
+              MamoriRx AI
             </Text>
             <Text
               style={[

@@ -3,11 +3,13 @@ import { Tabs } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAppState } from '@/hooks/use-app-state';
 import { useAppTheme } from '@/hooks/use-app-theme';
-import { Radii, Shadows } from '@/theme';
+import { Radii } from '@/theme';
 
 export default function TabsLayout() {
   const { colors } = useAppTheme();
+  const { strings } = useAppState();
   const insets = useSafeAreaInsets();
   const bottomInset = insets.bottom;
 
@@ -37,7 +39,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: strings.tabs.home,
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'home' : 'home-outline'}
@@ -50,7 +52,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="library"
         options={{
-          title: 'Library',
+          title: strings.tabs.library,
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'folder' : 'folder-outline'}
@@ -63,7 +65,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="scan"
         options={{
-          title: 'Scan',
+          title: strings.tabs.scan,
           tabBarLabelStyle: {
             fontSize: 11,
             fontWeight: '700',
@@ -74,10 +76,12 @@ export default function TabsLayout() {
             <View
               style={[
                 styles.scanButton,
-                { backgroundColor: colors.primary },
-                Shadows.scanFab,
+                {
+                  backgroundColor: colors.primary,
+                  borderColor: colors.tabBarBackground,
+                },
               ]}>
-              <Ionicons name="scan" size={22} color={colors.textOnPrimary} />
+              <Ionicons name="scan" size={20} color={colors.textOnPrimary} />
             </View>
           ),
         }}
@@ -85,7 +89,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="tools"
         options={{
-          title: 'Tools',
+          title: strings.tabs.tools,
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'grid' : 'grid-outline'}
@@ -98,7 +102,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="settings"
         options={{
-          title: 'Settings',
+          title: strings.tabs.settings,
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'settings' : 'settings-outline'}
@@ -114,11 +118,12 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   scanButton: {
-    width: 44,
-    height: 44,
-    borderRadius: Radii.pill,
+    width: 42,
+    height: 42,
+    borderRadius: Radii.md,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
+    marginBottom: 6,
   },
 });

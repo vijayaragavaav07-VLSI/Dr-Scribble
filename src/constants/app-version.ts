@@ -12,9 +12,9 @@ import Constants from 'expo-constants';
  * 4. Keep all config files and Settings UI synchronized.
  */
 export const APP_VERSION_NAME =
-  Constants.expoConfig?.version ?? '1.3.11';
+  Constants.expoConfig?.version ?? '1.3.17';
 
 export const APP_VERSION_CODE =
-  Constants.expoConfig?.android?.versionCode ?? 15;
+  Constants.expoConfig?.android?.versionCode ?? 21;
 
 export const APP_VERSION_DISPLAY = `${APP_VERSION_NAME} (Build ${APP_VERSION_CODE})`;

@@ -1,18 +1,99 @@
-import { Image } from 'expo-image';
 import { DarkTheme, DefaultTheme, ThemeProvider, Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { AppState, Platform, Vibration } from 'react-native';
 
 import { FloatingMedicineChatbox } from '@/components/ai/FloatingMedicineChatbox';
+import { LaunchSplashScreen } from '@/components/ui/LaunchSplashScreen';
+import { FamilyConnectRealtimeBridge } from '@/family-connect/FamilyConnectRealtimeBridge';
 import { FamilyProvider } from '@/family/use-family-state';
 import { ReminderProvider } from '@/family/use-reminder-state';
 import { AppStateProvider, useAppState } from '@/hooks/use-app-state';
 import { useAppTheme } from '@/hooks/use-app-theme';
-import { SOSProvider } from '@/sos/use-sos-state';
+import {
+  consumePendingNativeVoiceTrigger,
+  pauseNativeVoiceSosMonitoring,
+  resumeNativeVoiceSosMonitoring,
+  subscribeToNativeVoiceSosDetected,
+} from '@/sos/native-sos-bridge';
+import { SOSProvider, useSOSState } from '@/sos/use-sos-state';
 
 SplashScreen.preventAutoHideAsync();
+
+function VoiceSosBridgeListener() {
+  const { isAiChatOpen } = useAppState();
+  const { sosSettings } = useSOSState();
+  const segments = useSegments();
+  const router = useRouter();
+  const lastVoiceTriggerAtRef = useRef<number>(0);
+
+  const segmentList = segments as string[];
+  const inSosFlow = segmentList[0] === 'hidden-sos';
+
+  // Pause voice recognition while AI chat or SOS screen is active to prevent self-triggers
+  useEffect(() => {
+    if (!sosSettings.voiceSosEnabled) return;
+    if (isAiChatOpen || inSosFlow) {
+      void pauseNativeVoiceSosMonitoring();
+    } else {
+      void resumeNativeVoiceSosMonitoring();
+    }
+  }, [sosSettings.voiceSosEnabled, isAiChatOpen, inSosFlow]);
+
+  useEffect(() => {
+    if (!sosSettings.voiceSosEnabled || !sosSettings.sosEnabled) return;
+
+    const handleTrigger = (ts: number) => {
+      const now = Date.now();
+      if (isAiChatOpen || inSosFlow) return;
+      if (now - lastVoiceTriggerAtRef.current < 8000) return;
+      lastVoiceTriggerAtRef.current = now;
+
+      if (Platform.OS !== 'web') {
+        try {
+          Vibration.vibrate(35);
+        } catch {
+          // Ignore devices without vibrator
+        }
+      }
+      router.push({
+        pathname: '/hidden-sos',
+        params: { trigger: 'voice', triggerTs: String(ts) },
+      });
+    };
+
+    const checkPending = async () => {
+      const pending = await consumePendingNativeVoiceTrigger();
+      if (pending) {
+        handleTrigger(pending.timestamp);
+      }
+    };
+
+    void checkPending();
+    const unsub = subscribeToNativeVoiceSosDetected((payload) => {
+      handleTrigger(payload.timestamp);
+    });
+    const appSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void checkPending();
+      }
+    });
+
+    return () => {
+      unsub();
+      appSub.remove();
+    };
+  }, [
+    sosSettings.voiceSosEnabled,
+    sosSettings.sosEnabled,
+    isAiChatOpen,
+    inSosFlow,
+    router,
+  ]);
+
+  return null;
+}
 
 function RootNavigator() {
   const { isDark } = useAppTheme();
@@ -21,10 +102,8 @@ function RootNavigator() {
   const router = useRouter();
 
   useEffect(() => {
-    if (isHydrated) {
-      void SplashScreen.hideAsync().catch(() => {});
-    }
-  }, [isHydrated]);
+    void SplashScreen.hideAsync().catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -35,26 +114,7 @@ function RootNavigator() {
   }, [isHydrated, hasCompletedOnboarding, segments, router]);
 
   if (!isHydrated) {
-    return (
-      <View style={splashStyles.container}>
-        <StatusBar style="light" />
-        <View style={splashStyles.logoGlow}>
-          <Image
-            source={require('../../assets/images/splash-icon.png')}
-            style={splashStyles.logo}
-            contentFit="contain"
-          />
-        </View>
-        <Text style={splashStyles.title}>CareShield AI</Text>
-        <Text style={splashStyles.subtitle}>
-          Smart Prescription & Family Health
-        </Text>
-        <View style={splashStyles.loadingPill}>
-          <ActivityIndicator size="small" color="#2DD4BF" />
-          <Text style={splashStyles.loadingText}>Securing workspace...</Text>
-        </View>
-      </View>
-    );
+    return <LaunchSplashScreen />;
   }
 
   return (
@@ -81,69 +141,17 @@ function RootNavigator() {
         <Stack.Screen name="family/index" />
         <Stack.Screen name="family/[id]" />
         <Stack.Screen name="temperature/index" />
+        <Stack.Screen name="hospitals/index" />
+        <Stack.Screen name="health/index" />
+        <Stack.Screen name="family-connect/index" />
+        <Stack.Screen name="family-connect/message/[id]" />
       </Stack>
+      <FamilyConnectRealtimeBridge />
+      <VoiceSosBridgeListener />
       <FloatingMedicineChatbox />
     </ThemeProvider>
   );
 }
-
-const splashStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#020B26',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  logoGlow: {
-    width: 132,
-    height: 132,
-    borderRadius: 66,
-    backgroundColor: 'rgba(13, 148, 136, 0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(45, 212, 191, 0.35)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
-    shadowColor: '#14B8A6',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  logo: {
-    width: 112,
-    height: 112,
-  },
-  title: {
-    color: '#FFFFFF',
-    fontSize: 28,
-    fontWeight: '700',
-    letterSpacing: 0.4,
-  },
-  subtitle: {
-    color: '#94A3B8',
-    fontSize: 14,
-    marginTop: 6,
-  },
-  loadingPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 22,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 999,
-    backgroundColor: 'rgba(15, 23, 42, 0.72)',
-    borderWidth: 1,
-    borderColor: 'rgba(45, 212, 191, 0.25)',
-  },
-  loadingText: {
-    color: '#CBD5E1',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-});
 
 export default function RootLayout() {
   return (

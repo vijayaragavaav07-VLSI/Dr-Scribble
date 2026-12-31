@@ -459,9 +459,9 @@ Deno.serve(async (req: Request) => {
       endpoint,
       apiKey: geminiApiKey,
       body: requestBody,
-      maxRetries: 2,
-      baseDelayMs: 800,
-      maxDelayMs: 4000,
+      maxRetries: 1,
+      baseDelayMs: 500,
+      maxDelayMs: 1500,
     });
 
     if (retryResult.exhaustedTransient || !retryResult.response) {

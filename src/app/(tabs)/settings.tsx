@@ -177,7 +177,9 @@ export default function SettingsScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <Text style={[Typography.h1, { color: colors.text }]}>
           {strings.settings.title}
@@ -227,6 +229,7 @@ export default function SettingsScreen() {
               [
                 { code: 'en', label: 'English' },
                 { code: 'ta', label: 'தமிழ் (Tamil)' },
+                { code: 'te', label: 'తెలుగు (Telugu)' },
               ] as const
             ).map((lang) => {
               const active = settings.language === lang.code;

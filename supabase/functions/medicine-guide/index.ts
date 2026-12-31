@@ -254,7 +254,8 @@ STRICT MEDICAL SAFETY RULES:
 2. Do NOT recommend changing, increasing, decreasing, or stopping prescribed medication.
 3. Do NOT invent prescription timing, food rules, or drug interactions. If timing or interaction risk is uncertain, state clearly that it is uncertain and advise confirming with their doctor or pharmacist (set isUncertain=true).
 4. For severe symptoms, allergic reactions, or emergencies, set seekDoctorAdvice=true and advise immediate professional medical attention.
-5. Keep answers concise, accurate, and supportive.`;
+5. Keep answers concise, accurate, and supportive.
+6. MULTILINGUAL RULE: Reply in the same language as the patient's question (or the specified preferred response language when provided). Preserve exact medicine names, dosage units (mg, ml, mcg, etc.), and important safety warnings in that same language.`;
 
 interface GuideRequest {
   action?: unknown;
@@ -266,6 +267,7 @@ interface GuideRequest {
   otherMedicines?: unknown;
   question?: unknown;
   history?: unknown;
+  preferredLanguage?: unknown;
 }
 
 Deno.serve(async (req: Request) => {
@@ -392,6 +394,11 @@ ${instructions ? `- Prescription instructions: ${instructions}` : ''}`;
           }))
       : [];
 
+    const preferredLanguage =
+      typeof body.preferredLanguage === 'string' && body.preferredLanguage.trim()
+        ? sanitizeText(body.preferredLanguage, 40)
+        : 'auto';
+
     systemText = CHAT_SYSTEM_PROMPT;
     schema = CHAT_SCHEMA;
     userText = `Selected medicine context:
@@ -403,6 +410,7 @@ ${instructions ? `- Prescription instructions: ${instructions}` : ''}
 ${otherMedicines.length > 0 ? `- Other medicines on this prescription: ${otherMedicines.join(', ')}` : ''}
 ${history.length > 0 ? `\nRecent conversation:\n${history.map((h) => `${h.role}: ${h.text}`).join('\n')}` : ''}
 
+- Preferred response language: ${preferredLanguage === 'auto' ? 'Detect and match the patient question language' : preferredLanguage}
 Patient question: ${question}`;
   }
 
@@ -421,9 +429,9 @@ Patient question: ${question}`;
       endpoint,
       apiKey: geminiApiKey,
       body: requestBody,
-      maxRetries: 2,
-      baseDelayMs: 800,
-      maxDelayMs: 4000,
+      maxRetries: 1,
+      baseDelayMs: 500,
+      maxDelayMs: 1500,
     });
 
     if (retryResult.exhaustedTransient || !retryResult.response) {

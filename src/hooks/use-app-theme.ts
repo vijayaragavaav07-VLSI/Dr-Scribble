@@ -12,7 +12,7 @@ export function useAppTheme(): {
 
   const isDark =
     settings.themeMode === 'system'
-      ? systemScheme === 'dark'
+      ? systemScheme !== 'light'
       : settings.themeMode === 'dark';
 
   return {

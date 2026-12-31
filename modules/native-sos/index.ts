@@ -108,6 +108,62 @@ export interface NativeCountdownExpiredPayload {
   sensitivity: ShakeSensitivity;
 }
 
+export type VoiceSosStatusKey =
+  | 'disabled'
+  | 'permission_required'
+  | 'active'
+  | 'listening'
+  | 'language_unavailable'
+  | 'error'
+  | 'unavailable';
+
+export interface NativeVoiceSosStatus {
+  supported: boolean;
+  recognitionAvailable: boolean;
+  onDeviceAvailable: boolean;
+  micPermissionGranted: boolean;
+  running: boolean;
+  listening: boolean;
+  paused: boolean;
+  status: VoiceSosStatusKey;
+  lastErrorCode?: number;
+  phrase: string;
+  language: string;
+}
+
+export interface NativeVoiceSosDetectedPayload {
+  phrase: string;
+  transcript: string;
+  timestamp: number;
+}
+
+export interface NativeVoiceSosStatePayload {
+  status: VoiceSosStatusKey;
+  running: boolean;
+  listening: boolean;
+  errorCode?: number;
+}
+
+export interface NativeVoiceLanguageSupport {
+  checked: boolean;
+  available: boolean;
+  supportedLanguages: string[];
+}
+
+export interface NativeVoiceTestProgressPayload {
+  stage: 'initializing' | 'ready' | 'receiving_speech' | 'completed' | 'error';
+  transcript?: string;
+  errorCode?: number;
+}
+
+export interface NativeVoiceTestResult {
+  recognizedSpeech: boolean;
+  matched: boolean;
+  transcript: string;
+  errorCode?: number;
+  error?: string;
+}
+
 export interface NativeSmsDeliveryResult {
   phoneNumber: string;
   status: Extract<
@@ -115,6 +171,52 @@ export interface NativeSmsDeliveryResult {
     'sent' | 'delivered' | 'failed' | 'delivery_unknown'
   >;
   detail?: string;
+}
+
+export interface NativeLiveLocationStatus {
+  running: boolean;
+  eventId: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  updatesSent: number;
+  intervalSeconds: number;
+  statusText: string;
+  lastUpdatedAt: string | null;
+}
+
+export interface NativeHealthCapabilities {
+  androidApiLevel: number;
+  hasStepCounterSensor: boolean;
+  hasHeartRateSensor: boolean;
+  activityRecognitionGranted: boolean;
+  healthConnectSupported: boolean;
+  healthConnectAvailable: boolean;
+  healthConnectAuthorized: boolean;
+  lastRawStepSample?: number | null;
+  lastSensorEventTimestamp?: string | null;
+}
+
+export interface NativeHealthConnectSummary {
+  available: boolean;
+  authorized?: boolean;
+  heartRateAuthorized?: boolean;
+  spo2Authorized?: boolean;
+  sleepAuthorized?: boolean;
+  stepsRecordCount?: number;
+  reason?: string;
+  todaySteps?: number;
+  todayDistanceMeters?: number;
+  todayCaloriesKcal?: number;
+  latestHeartRateBpm?: number | null;
+  latestHeartRateTime?: string | null;
+  latestHeartRateSource?: string | null;
+  latestSpo2Percent?: number | null;
+  latestSpo2Time?: string | null;
+  latestSpo2Source?: string | null;
+  sleepMinutes?: number | null;
+  sleepDate?: string | null;
+  sleepSource?: string | null;
+  weeklySteps?: { date: string; steps: number }[];
 }
 
 interface NativeSosModuleInterface {
@@ -163,10 +265,75 @@ interface NativeSosModuleInterface {
     enabled: boolean,
     threshold: string
   ): Promise<NativeThermalSnapshot>;
+  getVoiceSosStatus(): Promise<NativeVoiceSosStatus>;
+  startVoiceSosMonitoring(
+    phrase: string,
+    language: string
+  ): Promise<NativeVoiceSosStatus>;
+  stopVoiceSosMonitoring(): Promise<NativeVoiceSosStatus>;
+  updateVoiceSosConfig(
+    phrase: string,
+    language: string
+  ): Promise<NativeVoiceSosStatus>;
+  pauseVoiceSosMonitoring(): Promise<boolean>;
+  resumeVoiceSosMonitoring(): Promise<boolean>;
+  consumePendingVoiceTrigger(): Promise<NativeVoiceSosDetectedPayload | null>;
+  checkVoiceLanguageSupport(
+    language: string
+  ): Promise<NativeVoiceLanguageSupport>;
+  openVoiceLanguageSettings(): Promise<boolean>;
+  testVoiceSosRecognition(
+    phrase: string,
+    language: string
+  ): Promise<NativeVoiceTestResult>;
+  stopVoiceSosTest(): Promise<boolean>;
   sendSosSms(
     phoneNumbers: string[],
     message: string
   ): Promise<NativeSmsDeliveryResult[]>;
+  getLiveLocationStatus(): Promise<NativeLiveLocationStatus>;
+  startLiveLocationTracking(
+    eventId: string,
+    intervalSeconds: number,
+    testModeEnabled: boolean,
+    autoSmsEnabled: boolean,
+    senderName: string,
+    phoneNumbers: string[],
+    initialLat: number | null,
+    initialLon: number | null
+  ): Promise<NativeLiveLocationStatus>;
+  stopLiveLocationTracking(): Promise<NativeLiveLocationStatus>;
+  getHealthCapabilities(): Promise<NativeHealthCapabilities>;
+  openHealthConnectPermissions(): Promise<boolean>;
+  readHardwareStepCounter(): Promise<number | null>;
+  readHealthConnectSummary(): Promise<NativeHealthConnectSummary>;
+  startStepCounterUpdates(): Promise<boolean>;
+  stopStepCounterUpdates(): Promise<boolean>;
+  startPersistentStepTracking(): Promise<boolean>;
+  stopPersistentStepTracking(): Promise<boolean>;
+  isPersistentStepTrackingRunning(): Promise<boolean>;
+  showFamilyConnectNotification(
+    messageId: string,
+    senderName: string,
+    messageType: string,
+    isEmergency: boolean,
+    timestampIso: string,
+    previewText: string,
+    showLockScreenPreview: boolean
+  ): Promise<boolean>;
+  showFamilyLinkNotification(
+    linkId: string,
+    senderName: string,
+    showLockScreenPreview: boolean
+  ): Promise<boolean>;
+  configureFamilyConnectSync(
+    supabaseUrl: string,
+    anonKey: string,
+    accessToken: string,
+    userId: string,
+    lockScreenPreview: boolean
+  ): Promise<boolean>;
+  stopFamilyConnectSync(): Promise<boolean>;
   addListener?(
     eventName:
       | 'onShakeDetected'
@@ -176,7 +343,12 @@ interface NativeSosModuleInterface {
       | 'onSosCountdownCancelled'
       | 'onSosCountdownExpired'
       | 'onReminderAction'
-      | 'onThermalStatusChanged',
+      | 'onThermalStatusChanged'
+      | 'onVoiceSosDetected'
+      | 'onVoiceSosStateChanged'
+      | 'onVoiceTestProgress'
+      | 'onLiveLocationStateChanged'
+      | 'onStepCounterUpdate',
     listener: (event: any) => void
   ): { remove: () => void };
 }

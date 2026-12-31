@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "CareShield AI",
+    "name": "MamoriRx AI",
     "slug": "mediscan-ai",
-    "version": "1.3.11",
+    "version": "1.3.17",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mediscan-ai",
@@ -12,9 +12,9 @@
     },
     "android": {
       "package": "com.mediscan.ai",
-      "versionCode": 15,
+      "versionCode": 21,
       "adaptiveIcon": {
-        "backgroundColor": "#020B26",
+        "backgroundColor": "#F7F9FA",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -30,7 +30,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#020B26",
+          "backgroundColor": "#08172A",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 140
         }

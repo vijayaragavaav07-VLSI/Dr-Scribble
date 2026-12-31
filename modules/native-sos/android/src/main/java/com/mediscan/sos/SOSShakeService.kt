@@ -444,7 +444,7 @@ class SOSShakeService : Service(), SensorEventListener {
     // Do NOT expose emergency profile data or personal info on public lock-screen notifications
     val notification = NotificationCompat.Builder(this, ALERT_CHANNEL_ID)
       .setSmallIcon(android.R.drawable.ic_dialog_alert)
-      .setContentTitle("CareShield AI Safety Countdown")
+      .setContentTitle("MamoriRx AI Safety Countdown")
       .setContentText(bodyText)
       .setStyle(NotificationCompat.BigTextStyle().bigText(bodyText))
       .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -485,7 +485,7 @@ class SOSShakeService : Service(), SensorEventListener {
 
     return NotificationCompat.Builder(this, MONITORING_CHANNEL_ID)
       .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
-      .setContentTitle("CareShield AI")
+      .setContentTitle("MamoriRx AI")
       .setContentText(activeDescription)
       .setOngoing(true)
       .setPriority(NotificationCompat.PRIORITY_LOW)

@@ -8,6 +8,7 @@ import {
   type NativeCountdownStartedPayload,
   type NativeCountdownTickPayload,
   type NativeCustomAudioResult,
+  type NativeLiveLocationStatus,
   type NativeReminderActionPayload,
   type NativeScheduleReminderResult,
   type NativeShakeTriggerPayload,
@@ -15,6 +16,12 @@ import {
   type NativeSosStatus,
   type NativeSystemRingtone,
   type NativeThermalSnapshot,
+  type NativeVoiceLanguageSupport,
+  type NativeVoiceSosDetectedPayload,
+  type NativeVoiceSosStatePayload,
+  type NativeVoiceSosStatus,
+  type NativeVoiceTestProgressPayload,
+  type NativeVoiceTestResult,
 } from '../../modules/native-sos';
 import type { ShakeSensitivity } from '@/types';
 
@@ -41,7 +48,7 @@ export async function requestAndroidSmsPermission(): Promise<boolean> {
     {
       title: 'SMS Permission for Emergency SOS',
       message:
-        'CareShield AI needs SMS permission to send emergency alerts directly from your SIM card to your trusted contacts when Safe Test Mode is turned off.',
+        'MamoriRx AI needs SMS permission to send emergency alerts directly from your SIM card to your trusted contacts when Safe Test Mode is turned off.',
       buttonPositive: 'Allow',
       buttonNegative: 'Cancel',
     }
@@ -73,7 +80,7 @@ export async function requestAndroidNotificationPermission(): Promise<boolean> {
     {
       title: 'Notification Permission Required',
       message:
-        'CareShield AI needs notification permission to show the required foreground service status while shake monitoring is active.',
+        'MamoriRx AI needs notification permission to show the required foreground service status while shake monitoring is active.',
       buttonPositive: 'Allow',
       buttonNegative: 'Cancel',
     }
@@ -416,5 +423,281 @@ export function subscribeToNativeThermalChanges(
     return () => {};
   }
   const sub = NativeSos.addListener('onThermalStatusChanged', onChanged);
+  return () => sub.remove();
+}
+
+const UNSUPPORTED_VOICE_STATUS: NativeVoiceSosStatus = {
+  supported: false,
+  recognitionAvailable: false,
+  onDeviceAvailable: false,
+  micPermissionGranted: false,
+  running: false,
+  listening: false,
+  paused: false,
+  status: 'unavailable',
+  lastErrorCode: 0,
+  phrase: 'CareShield SOS',
+  language: 'en-IN',
+};
+
+export async function requestAndroidMicrophonePermission(): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  const already = await PermissionsAndroid.check(
+    PermissionsAndroid.PERMISSIONS.RECORD_AUDIO
+  );
+  if (already) return true;
+  const result = await PermissionsAndroid.request(
+    PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+    {
+      title: 'Microphone Permission for Voice SOS',
+      message:
+        'MamoriRx AI uses your microphone only when Voice SOS is enabled to listen locally for your emergency phrase (e.g., "CareShield SOS"). Audio is never uploaded to any server.',
+      buttonPositive: 'Allow',
+      buttonNegative: 'Cancel',
+    }
+  );
+  return result === PermissionsAndroid.RESULTS.GRANTED;
+}
+
+export async function getNativeVoiceSosStatus(): Promise<NativeVoiceSosStatus> {
+  if (Platform.OS !== 'android' || !NativeSos?.getVoiceSosStatus) {
+    return UNSUPPORTED_VOICE_STATUS;
+  }
+  try {
+    return await NativeSos.getVoiceSosStatus();
+  } catch {
+    return UNSUPPORTED_VOICE_STATUS;
+  }
+}
+
+export async function startNativeVoiceSosMonitoring(
+  phrase: string,
+  language: string
+): Promise<NativeVoiceSosStatus> {
+  if (Platform.OS !== 'android' || !NativeSos?.startVoiceSosMonitoring) {
+    return UNSUPPORTED_VOICE_STATUS;
+  }
+  return NativeSos.startVoiceSosMonitoring(phrase, language);
+}
+
+export async function stopNativeVoiceSosMonitoring(): Promise<NativeVoiceSosStatus> {
+  if (Platform.OS !== 'android' || !NativeSos?.stopVoiceSosMonitoring) {
+    return UNSUPPORTED_VOICE_STATUS;
+  }
+  return NativeSos.stopVoiceSosMonitoring();
+}
+
+export async function updateNativeVoiceSosConfig(
+  phrase: string,
+  language: string
+): Promise<NativeVoiceSosStatus> {
+  if (Platform.OS !== 'android' || !NativeSos?.updateVoiceSosConfig) {
+    return UNSUPPORTED_VOICE_STATUS;
+  }
+  return NativeSos.updateVoiceSosConfig(phrase, language);
+}
+
+export async function pauseNativeVoiceSosMonitoring(): Promise<boolean> {
+  if (Platform.OS !== 'android' || !NativeSos?.pauseVoiceSosMonitoring) {
+    return false;
+  }
+  try {
+    return await NativeSos.pauseVoiceSosMonitoring();
+  } catch {
+    return false;
+  }
+}
+
+export async function resumeNativeVoiceSosMonitoring(): Promise<boolean> {
+  if (Platform.OS !== 'android' || !NativeSos?.resumeVoiceSosMonitoring) {
+    return false;
+  }
+  try {
+    return await NativeSos.resumeVoiceSosMonitoring();
+  } catch {
+    return false;
+  }
+}
+
+export async function consumePendingNativeVoiceTrigger(): Promise<NativeVoiceSosDetectedPayload | null> {
+  if (Platform.OS !== 'android' || !NativeSos?.consumePendingVoiceTrigger) {
+    return null;
+  }
+  try {
+    return await NativeSos.consumePendingVoiceTrigger();
+  } catch {
+    return null;
+  }
+}
+
+export async function checkNativeVoiceLanguageSupport(
+  language: string
+): Promise<NativeVoiceLanguageSupport> {
+  if (Platform.OS !== 'android' || !NativeSos?.checkVoiceLanguageSupport) {
+    return { checked: false, available: false, supportedLanguages: [] };
+  }
+  try {
+    return await NativeSos.checkVoiceLanguageSupport(language);
+  } catch {
+    return { checked: false, available: false, supportedLanguages: [] };
+  }
+}
+
+export async function openNativeVoiceLanguageSettings(): Promise<boolean> {
+  if (Platform.OS !== 'android' || !NativeSos?.openVoiceLanguageSettings) {
+    return false;
+  }
+  try {
+    return await NativeSos.openVoiceLanguageSettings();
+  } catch {
+    return false;
+  }
+}
+
+export async function testNativeVoiceSosRecognition(
+  phrase: string,
+  language: string
+): Promise<NativeVoiceTestResult> {
+  if (Platform.OS !== 'android' || !NativeSos?.testVoiceSosRecognition) {
+    return {
+      recognizedSpeech: false,
+      matched: false,
+      transcript: '',
+      errorCode: -1,
+      error: 'Voice SOS recognition requires the installed Android APK.',
+    };
+  }
+  return NativeSos.testVoiceSosRecognition(phrase, language);
+}
+
+export function subscribeToNativeVoiceSosDetected(
+  onDetected: (payload: NativeVoiceSosDetectedPayload) => void
+): () => void {
+  if (Platform.OS !== 'android' || !NativeSos?.addListener) {
+    return () => {};
+  }
+  const sub = NativeSos.addListener('onVoiceSosDetected', onDetected);
+  return () => sub.remove();
+}
+
+export function subscribeToNativeVoiceSosState(
+  onState: (payload: NativeVoiceSosStatePayload) => void
+): () => void {
+  if (Platform.OS !== 'android' || !NativeSos?.addListener) {
+    return () => {};
+  }
+  const sub = NativeSos.addListener('onVoiceSosStateChanged', onState);
+  return () => sub.remove();
+}
+
+export async function stopNativeVoiceSosTest(): Promise<boolean> {
+  if (Platform.OS !== 'android' || !NativeSos?.stopVoiceSosTest) {
+    return false;
+  }
+  try {
+    return await NativeSos.stopVoiceSosTest();
+  } catch {
+    return false;
+  }
+}
+
+export function subscribeToNativeVoiceTestProgress(
+  onProgress: (payload: NativeVoiceTestProgressPayload) => void
+): () => void {
+  if (Platform.OS !== 'android' || !NativeSos?.addListener) {
+    return () => {};
+  }
+  const sub = NativeSos.addListener('onVoiceTestProgress', onProgress);
+  return () => sub.remove();
+}
+
+const DEFAULT_LIVE_LOCATION_STATUS: NativeLiveLocationStatus = {
+  running: false,
+  eventId: null,
+  latitude: null,
+  longitude: null,
+  updatesSent: 0,
+  intervalSeconds: 120,
+  statusText: 'Inactive',
+  lastUpdatedAt: null,
+};
+
+export async function requestAndroidLocationPermission(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
+  const already = await PermissionsAndroid.check(
+    PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+  );
+  if (already) return true;
+  const result = await PermissionsAndroid.request(
+    PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+    {
+      title: 'Location Permission for Emergency SOS',
+      message:
+        'MamoriRx AI needs precise location access to include your GPS coordinates in SOS alerts and share live location updates while an SOS is active.',
+      buttonPositive: 'Allow',
+      buttonNegative: 'Deny',
+    }
+  );
+  return result === PermissionsAndroid.RESULTS.GRANTED;
+}
+
+export async function getNativeLiveLocationStatus(): Promise<NativeLiveLocationStatus> {
+  if (Platform.OS !== 'android' || !NativeSos?.getLiveLocationStatus) {
+    return DEFAULT_LIVE_LOCATION_STATUS;
+  }
+  try {
+    return await NativeSos.getLiveLocationStatus();
+  } catch {
+    return DEFAULT_LIVE_LOCATION_STATUS;
+  }
+}
+
+export async function startNativeLiveLocationTracking(params: {
+  eventId: string;
+  intervalSeconds: number;
+  testModeEnabled: boolean;
+  autoSmsEnabled: boolean;
+  senderName: string;
+  phoneNumbers: string[];
+  initialLat?: number;
+  initialLon?: number;
+}): Promise<NativeLiveLocationStatus> {
+  if (Platform.OS !== 'android' || !NativeSos?.startLiveLocationTracking) {
+    return DEFAULT_LIVE_LOCATION_STATUS;
+  }
+  try {
+    return await NativeSos.startLiveLocationTracking(
+      params.eventId,
+      params.intervalSeconds,
+      params.testModeEnabled,
+      params.autoSmsEnabled,
+      params.senderName,
+      params.phoneNumbers,
+      params.initialLat ?? null,
+      params.initialLon ?? null
+    );
+  } catch {
+    return DEFAULT_LIVE_LOCATION_STATUS;
+  }
+}
+
+export async function stopNativeLiveLocationTracking(): Promise<NativeLiveLocationStatus> {
+  if (Platform.OS !== 'android' || !NativeSos?.stopLiveLocationTracking) {
+    return DEFAULT_LIVE_LOCATION_STATUS;
+  }
+  try {
+    return await NativeSos.stopLiveLocationTracking();
+  } catch {
+    return DEFAULT_LIVE_LOCATION_STATUS;
+  }
+}
+
+export function subscribeToNativeLiveLocationState(
+  onState: (payload: NativeLiveLocationStatus) => void
+): () => void {
+  if (Platform.OS !== 'android' || !NativeSos?.addListener) {
+    return () => {};
+  }
+  const sub = NativeSos.addListener('onLiveLocationStateChanged', onState);
   return () => sub.remove();
 }

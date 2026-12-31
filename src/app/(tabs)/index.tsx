@@ -20,6 +20,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FadeSlideIn } from '@/components/ui/Motion';
+import { StatusPill } from '@/components/ui/StatusPill';
 import {
   buildTodayFamilyReminders,
   summarizeDailyAdherence,
@@ -29,12 +30,14 @@ import { useReminderState } from '@/family/use-reminder-state';
 import { useAppState } from '@/hooks/use-app-state';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { DoubleTapDetector } from '@/sos/double-tap-detector';
+import { useSOSState } from '@/sos/use-sos-state';
 import { Radii, Spacing, Typography } from '@/theme';
 
 export default function HomeScreen() {
   const { colors } = useAppTheme();
   const { user, strings, documents, favoriteMedicineIds, isAiChatOpen } =
     useAppState();
+  const { sosSettings } = useSOSState();
   const { patients } = useFamilyState();
   const { reminders, adherenceLogs } = useReminderState();
   const router = useRouter();
@@ -129,6 +132,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView
+      edges={['top', 'left', 'right']}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchCancel}
@@ -136,24 +140,42 @@ export default function HomeScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
-        {/* Header */}
+        {/* Compact Brand & Greeting Header */}
         <View style={styles.headerRow}>
-          <View>
+          <View style={{ flex: 1 }}>
             <View style={styles.brandBadge}>
-              <Ionicons name="medical" size={14} color={colors.primary} />
-              <Text style={[Typography.small, { color: colors.primary, fontWeight: '700' }]}>
-                {strings.appName.toUpperCase()}
+              <View style={[styles.brandDot, { backgroundColor: colors.primary }]} />
+              <Text
+                style={[
+                  Typography.small,
+                  { color: colors.primaryDark, fontWeight: '700', letterSpacing: 1 },
+                ]}>
+                MAMORIRX AI
               </Text>
+              {sosSettings.voiceSosEnabled && (
+                <StatusPill label="Voice SOS" tone="success" />
+              )}
             </View>
-            <Text style={[Typography.h1, { color: colors.text, marginTop: 2 }]}>
+            <Text
+              style={[Typography.h1, { color: colors.text, marginTop: 4 }]}
+              numberOfLines={1}>
               {strings.home.welcome}, {user?.name ?? strings.home.guestName}
             </Text>
           </View>
-          <View style={[styles.countPill, { backgroundColor: colors.primarySoft }]}>
+          <View
+            style={[
+              styles.countPill,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}>
             <Text style={[Typography.h3, { color: colors.primaryDark }]}>
               {documents.length}
             </Text>
-            <Text style={[Typography.small, { color: colors.primaryDark }]}>Docs</Text>
+            <Text style={[Typography.small, { color: colors.textSecondary }]}>
+              Docs
+            </Text>
           </View>
         </View>
 
@@ -180,7 +202,7 @@ export default function HomeScreen() {
               <Text style={[Typography.h3, { color: colors.textOnPrimary }]}>
                 {strings.home.scanPrescription}
               </Text>
-              <Text style={[Typography.caption, { color: 'rgba(255,255,255,0.85)' }]}>
+              <Text style={[Typography.caption, { color: 'rgba(4,16,29,0.78)' }]}>
                 {strings.home.scanSubtitle}
               </Text>
             </Pressable>
@@ -222,24 +244,24 @@ export default function HomeScreen() {
             {(
               [
                 {
-                  label: 'Family Health',
+                  label: strings.home.healthFitness,
+                  icon: 'fitness-outline' as const,
+                  route: '/health',
+                },
+                {
+                  label: strings.home.familyHealth,
                   icon: 'people-outline' as const,
                   route: '/family',
                 },
                 {
-                  label: 'Medicine Search',
+                  label: strings.home.nearbyHospitals,
+                  icon: 'medkit-outline' as const,
+                  route: '/hospitals',
+                },
+                {
+                  label: strings.tools.medSearchTitle,
                   icon: 'search-outline' as const,
                   route: '/(tabs)/tools',
-                },
-                {
-                  label: 'Image to PDF',
-                  icon: 'document-outline' as const,
-                  route: '/(tabs)/tools',
-                },
-                {
-                  label: 'Favorites',
-                  icon: 'heart-outline' as const,
-                  route: '/(tabs)/library',
                 },
               ] as const
             ).map((item) => (
@@ -438,17 +460,23 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  scrollContent: { padding: Spacing.base, gap: Spacing.lg, paddingBottom: Spacing.xxl },
+  scrollContent: {
+    padding: Spacing.base,
+    gap: Spacing.md,
+    paddingBottom: 78,
+  },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  brandBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  brandBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  brandDot: { width: 7, height: 7, borderRadius: 3.5 },
   countPill: {
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.xs,
     borderRadius: Radii.md,
+    borderWidth: 1,
     alignItems: 'center',
   },
   primaryActions: { flexDirection: 'row', gap: Spacing.md },

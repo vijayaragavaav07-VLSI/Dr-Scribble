@@ -17,7 +17,9 @@ export default function ScanTabScreen() {
   const router = useRouter();
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.content}>
         <Text style={[Typography.h1, { color: colors.text }]}>{strings.scanner.title}</Text>
         <Text style={[Typography.body, { color: colors.textSecondary }]}>

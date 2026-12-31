@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   extractPrescriptionWithGemini,
   type ExtractionSource,
+  type ExtractionStage,
 } from '@/ai/gemini-prescription';
 import { parsePrescriptionText } from '@/ai/ocr-service';
 import { MedicineGuideCard } from '@/components/scanner/MedicineGuideCard';
@@ -26,6 +27,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { DisclaimerBanner } from '@/components/ui/DisclaimerBanner';
+import { SkeletonBlock } from '@/components/ui/SkeletonBlock';
 import { formatRelationshipLabel } from '@/family/family-store';
 import { useFamilyState } from '@/family/use-family-state';
 import { useAppState } from '@/hooks/use-app-state';
@@ -97,6 +99,8 @@ export default function ScannerScreen() {
   const [notes, setNotes] = useState('');
   const [medicines, setMedicines] = useState<ExtractedMedicine[]>([]);
   const [extracting, setExtracting] = useState(false);
+  const [extractionStage, setExtractionStage] =
+    useState<ExtractionStage>('preparing');
   const [extractionSource, setExtractionSource] =
     useState<ExtractionSource>('local_fallback');
   const [extractionBanner, setExtractionBanner] = useState<string>('');
@@ -246,11 +250,13 @@ export default function ScannerScreen() {
   const handleProceedToReview = async () => {
     if (!activePage || extracting) return;
     setExtracting(true);
+    setExtractionStage('preparing');
     setStage('review');
     try {
       const result = await extractPrescriptionWithGemini(
         activePage.imageUri,
-        rawOcrText
+        rawOcrText,
+        setExtractionStage
       );
       setExtractionSource(result.source);
       setExtractionBanner(result.statusMessage);
@@ -701,18 +707,27 @@ export default function ScannerScreen() {
 
       <ScrollView contentContainerStyle={styles.reviewScroll}>
         {extracting ? (
-          <Card style={{ alignItems: 'center', gap: Spacing.sm, padding: Spacing.xl }}>
-            <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={[Typography.h3, { color: colors.text }]}>
-              Analyzing Prescription...
-            </Text>
-            <Text
-              style={[
-                Typography.caption,
-                { color: colors.textSecondary, textAlign: 'center' },
-              ]}>
-              Sending preprocessed image to secure Gemini backend...
-            </Text>
+          <Card style={{ gap: Spacing.md, padding: Spacing.lg }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
+              <ActivityIndicator size="small" color={colors.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={[Typography.h3, { color: colors.text }]}>
+                  {extractionStage === 'preparing'
+                    ? 'Optimizing Prescription Image...'
+                    : extractionStage === 'analyzing'
+                      ? 'Analyzing Prescription...'
+                      : extractionStage === 'identifying'
+                        ? 'Identifying Medicines & Dosages...'
+                        : 'Preparing Medicine Information...'}
+                </Text>
+                <Text style={[Typography.small, { color: colors.textSecondary }]}>
+                  Secure Gemini AI extraction in progress
+                </Text>
+              </View>
+            </View>
+            <SkeletonBlock width="70%" height={14} />
+            <SkeletonBlock width="92%" height={12} />
+            <SkeletonBlock width="58%" height={12} />
           </Card>
         ) : (
           <DisclaimerBanner

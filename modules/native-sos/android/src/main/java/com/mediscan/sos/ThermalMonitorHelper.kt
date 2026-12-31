@@ -192,7 +192,7 @@ object ThermalMonitorHelper {
     val label = mapThermalCodeToLabel(statusCode)
     val notification = NotificationCompat.Builder(context, THERMAL_CHANNEL_ID)
       .setSmallIcon(android.R.drawable.ic_dialog_alert)
-      .setContentTitle("CareShield AI — Device Temperature Alert")
+      .setContentTitle("MamoriRx AI — Device Temperature Alert")
       .setContentText("Device thermal status is $label. Consider letting your phone cool down.")
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setAutoCancel(true)

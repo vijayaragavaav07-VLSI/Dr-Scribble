@@ -180,7 +180,9 @@ export default function LibraryScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
         <Text style={[Typography.h1, { color: colors.text }]}>
           {strings.library.title}
@@ -252,102 +254,130 @@ export default function LibraryScreen() {
       </View>
 
       {/* Category Filter Chips */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chipsScroll}>
-        {(
-          [
-            { key: 'all', label: strings.library.all },
-            { key: 'favorites', label: strings.library.favorites },
-            { key: 'prescriptions', label: strings.library.prescriptions },
-            { key: 'medical_reports', label: strings.library.medicalReports },
-            { key: 'lab_reports', label: strings.library.labReports },
-            { key: 'other', label: strings.library.other },
-          ] as { key: FilterTab; label: string }[]
-        ).map((item) => {
-          const active = filter === item.key;
-          return (
-            <Pressable
-              key={item.key}
-              onPress={() => setFilter(item.key)}
-              style={[
-                styles.filterChip,
-                {
-                  backgroundColor: active ? colors.primary : colors.surface,
-                  borderColor: active ? colors.primary : colors.border,
-                },
-              ]}>
-              <Text
-                style={[
-                  Typography.captionMedium,
-                  { color: active ? '#FFFFFF' : colors.textSecondary },
-                ]}>
-                {item.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      {/* Folder Filter Chips */}
-      {folders.length > 0 && (
+      <View style={styles.filterSection}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.foldersScroll}>
-          <Pressable
-            onPress={() => setSelectedFolderId(null)}
-            style={[
-              styles.folderPill,
-              {
-                backgroundColor:
-                  selectedFolderId === null ? colors.primarySoft : colors.surfaceSecondary,
-              },
-            ]}>
-            <Text
-              style={[
-                Typography.small,
-                {
-                  color:
-                    selectedFolderId === null
-                      ? colors.primaryDark
-                      : colors.textSecondary,
-                },
-              ]}>
-              All Folders
-            </Text>
-          </Pressable>
-          {folders.map((f) => {
-            const active = selectedFolderId === f.id;
+          contentContainerStyle={styles.chipsScroll}>
+          {(
+            [
+              { key: 'all', label: strings.library.all },
+              { key: 'favorites', label: strings.library.favorites },
+              { key: 'prescriptions', label: strings.library.prescriptions },
+              { key: 'medical_reports', label: strings.library.medicalReports },
+              { key: 'lab_reports', label: strings.library.labReports },
+              { key: 'other', label: strings.library.other },
+            ] as { key: FilterTab; label: string }[]
+          ).map((item) => {
+            const active = filter === item.key;
             return (
               <Pressable
-                key={f.id}
-                onPress={() => setSelectedFolderId(active ? null : f.id)}
+                key={item.key}
+                onPress={() => setFilter(item.key)}
                 style={[
-                  styles.folderPill,
+                  styles.filterChip,
                   {
-                    backgroundColor: active
-                      ? colors.primarySoft
-                      : colors.surfaceSecondary,
+                    backgroundColor: active ? colors.primary : colors.surface,
+                    borderColor: active ? colors.primary : colors.border,
                   },
                 ]}>
-                <Ionicons
-                  name="folder-outline"
-                  size={13}
-                  color={active ? colors.primaryDark : colors.textSecondary}
-                />
                 <Text
                   style={[
-                    Typography.small,
-                    { color: active ? colors.primaryDark : colors.textSecondary },
+                    Typography.captionMedium,
+                    { color: active ? colors.textOnPrimary : colors.textSecondary },
                   ]}>
-                  {f.name}
+                  {item.label}
                 </Text>
               </Pressable>
             );
           })}
         </ScrollView>
+      </View>
+
+      {/* Folder Navigation Row */}
+      {folders.length > 0 && (
+        <View
+          style={[
+            styles.folderSection,
+            { borderBottomColor: colors.borderLight },
+          ]}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.foldersScroll}>
+            <Pressable
+              onPress={() => setSelectedFolderId(null)}
+              style={[
+                styles.folderPill,
+                {
+                  backgroundColor:
+                    selectedFolderId === null
+                      ? colors.primarySoft
+                      : colors.surface,
+                  borderColor:
+                    selectedFolderId === null
+                      ? colors.primary
+                      : colors.border,
+                },
+              ]}>
+              <Ionicons
+                name="albums-outline"
+                size={14}
+                color={
+                  selectedFolderId === null
+                    ? colors.primaryDark
+                    : colors.textSecondary
+                }
+              />
+              <Text
+                style={[
+                  Typography.small,
+                  {
+                    color:
+                      selectedFolderId === null
+                        ? colors.primaryDark
+                        : colors.textSecondary,
+                  },
+                ]}>
+                All Folders
+              </Text>
+            </Pressable>
+            {folders.map((f) => {
+              const active = selectedFolderId === f.id;
+              return (
+                <Pressable
+                  key={f.id}
+                  onPress={() => setSelectedFolderId(active ? null : f.id)}
+                  style={[
+                    styles.folderPill,
+                    {
+                      backgroundColor: active
+                        ? colors.primarySoft
+                        : colors.surface,
+                      borderColor: active ? colors.primary : colors.border,
+                    },
+                  ]}>
+                  <Ionicons
+                    name="folder-outline"
+                    size={14}
+                    color={active ? colors.primaryDark : colors.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      Typography.small,
+                      {
+                        color: active
+                          ? colors.primaryDark
+                          : colors.textSecondary,
+                      },
+                    ]}>
+                    {f.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
       )}
 
       {/* Multi-select action bar */}
@@ -731,32 +761,43 @@ const styles = StyleSheet.create({
     borderRadius: Radii.md,
     paddingHorizontal: Spacing.md,
   },
-  chipsScroll: {
-    paddingHorizontal: Spacing.base,
-    gap: Spacing.xs,
+  filterSection: {
+    flexShrink: 0,
     paddingBottom: Spacing.xs,
   },
+  chipsScroll: {
+    paddingHorizontal: Spacing.base,
+    gap: Spacing.sm,
+    alignItems: 'center',
+  },
   filterChip: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 6,
-    borderRadius: Radii.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: Radii.md,
     borderWidth: 1,
-    height: 32,
+    minHeight: 36,
     justifyContent: 'center',
+  },
+  folderSection: {
+    flexShrink: 0,
+    paddingTop: 4,
+    paddingBottom: Spacing.sm,
+    borderBottomWidth: 1,
   },
   foldersScroll: {
     paddingHorizontal: Spacing.base,
-    gap: Spacing.xs,
-    paddingVertical: Spacing.xs,
+    gap: Spacing.sm,
+    alignItems: 'center',
   },
   folderPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 5,
-    borderRadius: Radii.sm,
-    height: 28,
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+    minHeight: 34,
   },
   batchBar: {
     flexDirection: 'row',
@@ -768,7 +809,12 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.xs,
     borderRadius: Radii.md,
   },
-  listContent: { padding: Spacing.base, gap: Spacing.sm, paddingBottom: Spacing.xxxl },
+  listContent: {
+    paddingHorizontal: Spacing.base,
+    paddingTop: Spacing.sm,
+    gap: Spacing.sm,
+    paddingBottom: 84,
+  },
   docCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, padding: Spacing.md },
   docThumb: { width: 56, height: 68, borderRadius: Radii.sm },
   docMetaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginTop: 2 },
