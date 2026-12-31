@@ -29,178 +29,313 @@
 
 ---
 # 🩺 MamoriRx AI
-### Intelligent Healthcare • AI-Powered Medicine Guidance • Connected Family Care
+### Smart Healthcare · Family Connect · Emergency Safety
 
-<p align="center">
+<div align="center">
 
-**A Smart Healthcare Companion Built for a Safer, More Connected Future**
+<img src="assets/mamorirx-app-icon.png" alt="MamoriRx AI Logo" width="118" />
 
-An Android-first healthcare platform combining Artificial Intelligence, prescription intelligence, multilingual voice interaction, personal health monitoring, medication management, and emergency assistance.
+### Intelligent Healthcare. Connected Family Care. Safer Living.
 
-</p>
+**An AI-powered Android healthcare companion combining intelligent prescription scanning, multilingual medicine guidance, family healthcare connectivity, health monitoring, and personal SOS emergency assistance.**
+
+<br/>
+
+<a href="https://github.com/vijayaragavaav07-VLSI/MamoriRX_AI/releases">
+<img src="https://img.shields.io/badge/DOWNLOAD%20APP-v1.3.17%20(Build%2021)-0D9488?style=for-the-badge&logo=android&logoColor=white" alt="Download MamoriRx AI"/>
+</a>
+
+<a href="https://github.com/vijayaragavaav07-VLSI/MamoriRX_AI">
+<img src="https://img.shields.io/badge/GITHUB-Repository-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Repository"/>
+</a>
+
+<br/><br/>
+
+<img src="https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white"/>
+<img src="https://img.shields.io/badge/Framework-React%20Native%20%2B%20Expo-61DAFB?style=flat-square&logo=react&logoColor=black"/>
+<img src="https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white"/>
+<img src="https://img.shields.io/badge/Native-Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white"/>
+<img src="https://img.shields.io/badge/AI-Google%20Gemini-8E75FF?style=flat-square&logo=google&logoColor=white"/>
+<img src="https://img.shields.io/badge/Backend-Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white"/>
+
+<br/><br/>
+
+**Developed for KAIRŌS 2027 — Sathyabama Institute of Science and Technology**
+
+</div>
 
 ---
 
-## ✨ Project Overview
+# 🌌 About the Project
 
-**MamoriRx AI** is an AI-powered healthcare and personal safety application designed to make everyday healthcare more accessible, understandable, and connected.
+**MamoriRx AI** is an intelligent healthcare and personal safety application designed to make everyday healthcare more accessible, understandable, and connected.
 
-The application brings prescription understanding, medicine information, AI-powered health conversations, medication reminders, family health connectivity, activity monitoring, and emergency assistance together in one integrated Android experience.
+The application integrates Artificial Intelligence, mobile technology, family healthcare connectivity, and Android native capabilities into a unified healthcare companion.
 
-Instead of treating healthcare features as separate tools, MamoriRx AI combines them into a connected ecosystem that helps individuals understand their medicines, manage daily health routines, monitor wellness activities, and stay connected with trusted family members.
+From understanding prescriptions and learning about medicines to managing medication routines, monitoring daily activities, connecting with family members, and accessing emergency safety features, MamoriRx AI brings essential healthcare assistance into one application.
 
-Built using **React Native, Expo, TypeScript, Android Native Kotlin, Supabase, and Google Gemini AI**, the platform combines cross-platform application development with native Android capabilities and cloud-powered intelligence.
+The project is developed for **KAIRŌS 2027 at Sathyabama Institute of Science and Technology**, with the vision of using innovative technology to address real-world healthcare and personal safety challenges.
 
-## 🎯 Vision
+<div align="center">
 
-To build an intelligent, accessible, and connected healthcare companion that simplifies medicine understanding, supports healthier daily routines, and improves personal safety through AI and mobile technology.
+### Our Vision
+
+*Making healthcare smarter, more accessible, and more connected through Artificial Intelligence and mobile technology.*
+
+</div>
 
 ---
 
-## 🌟 Core Features
+# 📲 Download & Install MamoriRx AI
 
-### 1. AI Prescription Scanner
+<div align="center">
 
-Transform prescription images into understandable digital medicine information.
+### Experience MamoriRx AI on Your Android Smartphone
 
-- Capture prescriptions using the camera.
+Download the latest available release and explore the application directly on your mobile device.
+
+<a href="https://github.com/vijayaragavaav07-VLSI/MamoriRX_AI/releases">
+<img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20APK-GET%20THE%20APP-0D9488?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"/>
+</a>
+
+**Official Download Page**
+
+[GitHub Releases — MamoriRx AI](https://github.com/vijayaragavaav07-VLSI/MamoriRX_AI/releases)
+
+</div>
+
+## Installation Guide
+
+### Step 1 — Download the APK
+
+1. Open the official GitHub Releases page.
+2. Select the latest available release.
+3. Scroll to the **Assets** section.
+4. Download the `.apk` file to your Android smartphone.
+
+### Step 2 — Install the Application
+
+1. Open the downloaded APK.
+2. If Android requests permission to install applications from that source, review the permission and allow it if you trust the APK.
+3. Tap **Install**.
+4. Wait for the installation to complete.
+
+### Step 3 — Launch MamoriRx AI
+
+1. Open MamoriRx AI from your application launcher.
+2. Register a new account or sign in.
+3. Explore the healthcare and personal safety features.
+
+## Device Requirements
+
+| Requirement | Specification |
+|---|---|
+| Platform | Android |
+| Minimum OS | Android 7.0+ |
+| CPU Architecture | ARM64 (`arm64-v8a`) |
+| Internet Connection | Required for cloud-powered AI features |
+| Account | Required for authenticated features |
+| Permissions | Feature-dependent |
+
+> **Security Notice:** Download the application only from the official repository. Review Android security warnings carefully. Do not bypass device security protections if the APK cannot be verified.
+
+---
+
+# ✨ Core Features
+
+## 01 — AI Prescription Scanner
+
+<details>
+<summary><b>Intelligent Prescription Understanding</b></summary>
+
+Transform prescription images into structured and understandable medicine information.
+
+- Capture prescriptions using the device camera.
 - Import prescription images from the gallery.
-- Crop, rotate, enhance, and process images.
-- Support multiple prescription pages.
+- Crop, rotate, enhance, and process prescription images.
+- Support multi-page prescription workflows.
 - OCR-assisted text extraction.
 - AI-powered prescription interpretation.
 - Structured medicine information extraction.
-- Export supported prescription content into PDF or image formats.
+- Prescription content export into supported PDF or image formats.
+- Medicine details presented through an organized interface.
 
-### 2. AI Medicine Guide
+</details>
 
-Understand medicines beyond their names and dosages.
+## 02 — AI Medicine Guide
 
-- Medicine purpose and usage information.
-- Medicine-related explanations.
-- Suggested timing context, where supported by available prescription information.
+<details>
+<summary><b>Understand Medicines Beyond Their Names</b></summary>
+
+An AI-powered medicine assistant designed to explain medicine-related information in an understandable format.
+
+- Medicine purpose and usage explanations.
+- Medicine-related educational information.
+- Dosage and timing context where supported by prescription information.
 - Common side effects and precautions.
 - Medicine image analysis.
-- Follow-up questions through an AI chat interface.
-- Context-aware medicine conversations.
-- English and Tamil support, alongside configured multilingual responses.
+- Follow-up questions through AI conversations.
+- Context-aware medicine guidance.
+- Multilingual response support.
 
-*AI-generated information is intended for educational assistance and does not replace professional medical advice.*
+</details>
 
-### 3. Floating AI Medicine Chatbox
+## 03 — Floating AI Medicine Chatbox
 
-A globally accessible AI medicine assistant integrated into the application.
+<details>
+<summary><b>Instant AI Medicine Assistance</b></summary>
+
+A floating AI medicine assistant integrated into supported application screens.
 
 - Floating chat interface.
-- Ask medicine-related questions.
-- Send text messages.
-- Capture or upload medicine images.
-- Receive AI-generated explanations.
-- Maintain conversational context where supported.
-- Quick access without navigating away from supported application screens.
+- Text-based medicine conversations.
+- Camera-based medicine image input.
+- Gallery image upload.
+- AI-generated explanations.
+- Follow-up conversations.
+- Convenient access without navigating away from supported screens.
 
-### 4. Mamori Voice — Multilingual AI Interaction
+</details>
 
-Hands-free interaction with the medicine assistant.
+## 04 — Mamori Voice
+
+<details>
+<summary><b>Multilingual Hands-Free AI Interaction</b></summary>
+
+Voice-enabled interaction with the AI Medicine Guide.
 
 - Speech-to-text input.
 - Text-to-speech responses.
-- Multiple supported languages.
-- Language selection and speech-speed controls.
-- Voice playback controls.
-- Automatic speech playback when Voice Mode is enabled.
+- Multilingual voice interaction.
+- Language selection.
+- Speech-speed controls.
+- Play, pause, resume, replay, and stop controls.
+- Automatic voice playback when Voice Mode is enabled.
 - Native Android speech recognition integration.
 
 Configured languages include English, Tamil, Hindi, Telugu, Malayalam, Kannada, Bengali, and additional English locale options.
 
-### 5. Mamori Family Connect
+</details>
 
-A connected family healthcare experience.
+## 05 — Mamori Family Connect
 
-- Account-based family linking.
-- Two-way connection between registered users.
-- Family-oriented healthcare connectivity.
-- Patient-specific health information and prescription history, subject to access permissions.
-- Support for connected family care workflows.
+<details>
+<summary><b>Connected Family Healthcare</b></summary>
 
-### 6. Medication Reminders
+A family healthcare connectivity experience that allows registered users to establish supported account-based connections.
 
-Support consistent medicine routines.
+- Two-way account linking.
+- Registered-user family connectivity.
+- Patient-specific healthcare information.
+- Prescription and health history access according to permissions.
+- Connected family care workflows.
+
+</details>
+
+## 06 — Smart Medication Reminders
+
+<details>
+<summary><b>Medication Routine Management</b></summary>
+
+Support consistent medication routines through configurable reminders.
 
 - Medication scheduling.
 - Reminder notifications.
 - Independent reminder sound configuration.
 - Daily medication routine management.
 - Medication adherence support.
-- Reminder management through the application.
+- Reminder management.
 
-### 7. Family Health & Health History
+</details>
 
-A centralized experience for managing health-related information.
+## 07 — Family Health & Health History
+
+<details>
+<summary><b>Organized Healthcare Information</b></summary>
+
+A centralized healthcare experience for managing supported health-related information.
 
 - Patient-specific prescription history.
 - Family health information.
 - Health-related records and summaries.
 - Connected healthcare workflows.
 
-### 8. Health & Activity Monitoring
+</details>
 
-Integrate supported Android health capabilities.
+## 08 — Health & Activity Monitoring
+
+<details>
+<summary><b>Android Health Integration</b></summary>
+
+Integrates supported Android health and activity capabilities.
 
 - Background step tracking.
-- Health Connect integration.
+- Android Health Connect integration.
 - Activity monitoring.
-- Android device thermal-status monitoring.
 - Persistent background tracking support.
+- Android device thermal-status monitoring.
 
-**Note:** Device thermal status is not a measurement of actual body temperature or environmental temperature.
+> Device thermal status is not a measurement of body temperature or environmental temperature.
 
-### 9. SOS Emergency Assistance
+</details>
 
-Personal safety functionality designed for emergency situations.
+## 09 — SOS Emergency Assistance
+
+<details>
+<summary><b>Personal Safety & Emergency Support</b></summary>
+
+Personal safety functionality designed to support emergency workflows.
 
 - Emergency contact management.
 - SOS activation workflow.
 - Emergency SMS functionality.
-- Live location tracking during an active emergency.
+- Live location tracking during active emergencies.
 - Background location service support.
 - Emergency countdown and cancellation.
 - Safe Test Mode.
-- Shake-based activation.
+- Shake-based SOS activation.
 - Optional experimental fall-detection functionality.
 
-Emergency workflows are designed to operate with the necessary Android permissions and device capabilities.
+Emergency functionality depends on device capabilities, permissions, network availability, and configured settings.
+
+</details>
 
 ---
 
 # 🏗️ System Architecture
 
-MamoriRx AI follows a modular, layered architecture that separates the mobile application interface, application logic, native Android capabilities, backend services, database operations, and AI processing.
+MamoriRx AI follows a modular, layered architecture that separates the mobile interface, application logic, backend services, AI processing, database operations, and Android native functionality.
 
 ## High-Level Architecture
 
 ```mermaid
 flowchart TB
-    U["User"]
+    USER["User"]
 
-    subgraph MOBILE["Android Mobile Application"]
+    subgraph APP["Android Mobile Application"]
         UI["Expo Router + React Native UI"]
         LOGIC["TypeScript Application Logic"]
+        SERVICES["Application Services"]
+        CHAT["AI Medicine Chatbox"]
         VOICE["Mamori Voice"]
         HEALTH["Health & Activity Module"]
-        SOS["Native SOS Module"]
+        SOS["SOS Safety Module"]
+
         UI --> LOGIC
+        LOGIC --> SERVICES
+        LOGIC --> CHAT
         LOGIC --> VOICE
         LOGIC --> HEALTH
         LOGIC --> SOS
     end
 
-    subgraph BACKEND["Supabase Backend"]
+    subgraph BACKEND["Supabase Cloud Backend"]
         AUTH["Supabase Authentication"]
         EDGE["Supabase Edge Functions"]
         DB[("PostgreSQL Database")]
-        STORAGE["Supabase Storage"]
         RLS["Row Level Security"]
+        STORAGE["Supabase Storage"]
+
         EDGE --> DB
         DB --> RLS
     end
@@ -208,29 +343,36 @@ flowchart TB
     subgraph AI["AI Intelligence Layer"]
         GEMINI["Google Gemini AI"]
         OCR["OCR / Text Extraction"]
-        GUIDE["Medicine Guide"]
-        GEMINI --> GUIDE
-        OCR --> GUIDE
+        PRESCRIPTION["Prescription Intelligence"]
+        MEDGUIDE["Medicine Guide"]
+
+        OCR --> PRESCRIPTION
+        GEMINI --> PRESCRIPTION
+        GEMINI --> MEDGUIDE
     end
 
-    subgraph ANDROID["Android Native Layer"]
+    subgraph NATIVE["Android Native Kotlin Layer"]
         SPEECH["Speech Recognition"]
         TTS["Text-to-Speech"]
         LOCATION["Background Location"]
         STEPS["Step Counter"]
-        NOTIFY["Notifications & SMS"]
+        SMS["SMS & Notifications"]
     end
 
-    U --> MOBILE
-    LOGIC <--> AUTH
-    LOGIC <--> EDGE
-    LOGIC <--> STORAGE
-    EDGE <--> DB
+    USER --> APP
+
+    SERVICES <--> AUTH
+    SERVICES <--> EDGE
+    SERVICES <--> STORAGE
+
     EDGE <--> AI
+
     VOICE <--> SPEECH
     VOICE <--> TTS
+
     SOS <--> LOCATION
-    SOS <--> NOTIFY
+    SOS <--> SMS
+
     HEALTH <--> STEPS
 ```
 
@@ -238,34 +380,36 @@ flowchart TB
 
 | Layer | Technology | Responsibility |
 |---|---|---|
-| Presentation | React Native | User interface and screens |
-| Navigation | Expo Router | Application navigation |
+| Presentation | React Native | Application interface and screens |
+| Navigation | Expo Router | File-based navigation |
 | Application Logic | TypeScript | Feature logic and state management |
 | Native Android | Kotlin | Device-specific capabilities |
-| Backend | Supabase | Authentication, APIs and backend services |
-| Database | PostgreSQL | Structured healthcare application data |
-| Security | Supabase RLS | User-specific data access control |
-| AI Processing | Google Gemini | Medicine and prescription intelligence |
+| Backend | Supabase | Authentication and backend services |
+| Database | PostgreSQL | Structured application data |
+| Security | Supabase RLS | User-specific database access control |
+| AI Processing | Google Gemini | AI-powered medicine and prescription intelligence |
 | Health Integration | Android Health Connect | Supported health and activity data |
 
 ---
 
-## 🔄 Application Data Flow
+# 🔄 Application Data Flow
 
-### 1. Authentication Flow
+## 1. Authentication Flow
 
 ```mermaid
 flowchart TD
     A["Launch Application"] --> B["Authentication Screen"]
     B --> C["Supabase Authentication"]
     C --> D{"Authentication Successful?"}
-    D -->|Yes| E["Authorized Application Session"]
+
+    D -->|Yes| E["Authorized Session"]
     D -->|No| F["Display Authentication Error"]
+
     E --> G["Load User-Specific Data"]
     G --> H["Home Dashboard"]
 ```
 
-### 2. AI Prescription Processing
+## 2. AI Prescription Processing
 
 ```mermaid
 flowchart TD
@@ -275,36 +419,40 @@ flowchart TD
     D --> E["Authentication & Validation"]
     E --> F["AI Prescription Extraction"]
     F --> G["Structured Medicine Information"]
-    G --> H["Return Result to Mobile App"]
+    G --> H["Return Result to Application"]
     H --> I["Display Medicine Details"]
 ```
 
-### 3. Medicine Guide Conversation
+## 3. Medicine Guide Conversation
 
 ```mermaid
 flowchart TD
-    A["User Question or Medicine Image"] --> B["Mobile Application"]
+    A["User Question or Medicine Image"] --> B["React Native Application"]
     B --> C["medicine-guide Edge Function"]
-    C --> D["Validate User & Request"]
+    C --> D["Authentication & Request Validation"]
     D --> E["Google Gemini AI"]
     E --> F["Generate Medicine Explanation"]
     F --> G["Return AI Response"]
-    G --> H["Display in Medicine Chatbox"]
+    G --> H["Display AI Chat Response"]
     H --> I["Optional Voice Playback"]
 ```
 
-### 4. SOS Emergency Flow
+## 4. SOS Emergency Flow
 
 ```mermaid
 flowchart TD
     A["SOS Activation"] --> B["Emergency Countdown"]
     B --> C{"Cancelled?"}
-    C -->|Yes| D["Stop Emergency Activation"]
+
+    C -->|Yes| D["Stop Activation"]
     C -->|No| E["Activate Emergency Workflow"]
-    E --> F["Use Configured Emergency Contacts"]
+
+    E --> F["Configured Emergency Contacts"]
     E --> G["Location Tracking"]
+
     F --> H["Emergency SMS Workflow"]
     G --> H
+
     H --> I["Active Emergency Support"]
 ```
 
@@ -314,16 +462,16 @@ flowchart TD
 
 MamoriRx AI uses Google Gemini through backend-controlled processing.
 
-### AI Processing Responsibilities
+## AI Responsibilities
 
 - Prescription information extraction.
-- Medicine-related explanations.
+- Medicine-related educational explanations.
 - Medicine image interpretation.
 - Conversational medicine assistance.
 - Multilingual response generation.
 - Context-aware follow-up conversations.
 
-### AI Integration Flow
+## AI Integration Flow
 
 ```text
 React Native Application
@@ -338,10 +486,13 @@ Authentication & Input Validation
 Google Gemini AI
           |
           v
-Structured AI Response
+AI-Generated Response
           |
           v
 React Native Application
+          |
+          v
+User Interface / Voice Playback
 ```
 
 **Security principle:** Privileged AI credentials are maintained on the backend rather than embedded in the mobile application.
@@ -396,47 +547,45 @@ React Native Application
 
 # 🔐 Security Architecture
 
-Security is an important part of MamoriRx AI because the application handles personal healthcare-related information.
+Security is a fundamental consideration because MamoriRx AI handles personal healthcare-related information.
 
-### Security Principles
+## Security Principles
 
-1. **Backend-Controlled Secrets**  
-   Privileged API credentials must remain on the server.
+### Backend-Controlled Secrets
+Privileged API credentials must remain on the server and must not be embedded in the frontend application.
 
-2. **Authentication**  
-   Supabase Auth manages user authentication and session workflows.
+### Authentication
+Supabase Auth manages user authentication and session workflows.
 
-3. **Database Protection**  
-   Supabase Row Level Security restricts access according to configured authorization policies.
+### Database Protection
+Supabase Row Level Security restricts access according to configured authorization policies.
 
-4. **Edge Function Validation**  
-   Backend functions validate requests and enforce the required authentication and authorization rules.
+### Edge Function Validation
+Backend functions validate requests and enforce required authentication and authorization rules.
 
-5. **Sensitive Logging Protection**  
-   Passwords, tokens, API keys, and sensitive medical information should not be exposed in logs.
+### Sensitive Logging Protection
+Passwords, tokens, API keys, and sensitive medical information should not be exposed in logs.
 
-6. **Android Permission Management**  
-   Camera, location, microphone, SMS, notifications, and health-related permissions are used according to their respective feature requirements.
+### Android Permission Management
+Camera, location, microphone, SMS, notifications, and health-related permissions are used according to feature requirements.
 
-7. **Secure Configuration**  
-   Production credentials must not be committed to public repositories or exposed through frontend bundles.
+### Secure Configuration
+Production credentials must not be committed to public repositories or exposed through frontend bundles.
 
 ---
 
 # 📂 Project Structure
 
-The project uses a modular structure to separate screens, application services, reusable components, backend integrations, and native Android modules.
-
 ```text
-MamoriRx-AI/
+MamoriRX_AI/
 │
 ├── app/
-│   ├── Authentication Screens
+│   ├── Authentication
 │   ├── Home Dashboard
-│   ├── Prescription Screens
-│   ├── Medicine Guide Screens
-│   ├── Family Health Screens
-│   ├── Reminder Screens
+│   ├── Prescription Scanner
+│   ├── Medicine Guide
+│   ├── Family Health
+│   ├── Medication Reminders
 │   ├── SOS Screens
 │   └── Application Navigation
 │
@@ -484,7 +633,7 @@ MamoriRx-AI/
 └── README.md
 ```
 
-*This is a logical architecture overview. Individual filenames and folders may differ in the actual repository.*
+> This is a logical architecture overview. The actual repository structure may contain additional folders and files.
 
 ---
 
@@ -494,24 +643,24 @@ MamoriRx-AI/
 
 Install the following development tools:
 
-- Node.js
-- npm
-- Android Studio
-- Android SDK
-- Java Development Kit compatible with the project's Gradle configuration
-- Git
-- Supabase project access
+- Node.js.
+- npm.
+- Android Studio.
+- Android SDK.
+- Java Development Kit compatible with the project Gradle configuration.
+- Git.
+- Supabase project access.
 
 ## 1. Clone the Repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/vijayaragavaav07-VLSI/MamoriRX_AI.git
 ```
 
-## 2. Enter the Project
+## 2. Enter the Project Directory
 
 ```bash
-cd med
+cd MamoriRX_AI
 ```
 
 ## 3. Install Dependencies
@@ -529,7 +678,8 @@ Never commit:
 - Gemini API keys.
 - Supabase service-role keys.
 - Private signing credentials.
-- Passwords or access tokens.
+- Passwords.
+- Access tokens.
 
 Use backend-managed secrets for privileged API credentials.
 
@@ -541,17 +691,176 @@ npx expo start
 
 ## 6. Android Development Build
 
-Use the existing Android native project and its configured build process.
+Use the project's existing Android native development workflow.
 
-```bash
+```powershell
 cd android
 ```
 
-```bash
+```powershell
 .\gradlew.bat assembleDebug
 ```
 
-Return to the project root:
+Return to the root directory:
 
-```bash
-cd
+```powershell
+cd ..
+```
+
+---
+
+# 📱 Android Application Information
+
+| Property | Value |
+|---|---|
+| Application Name | MamoriRx AI |
+| Package Name | `com.mediscan.ai` |
+| Platform | Android |
+| Framework | React Native + Expo |
+| Native Language | Kotlin |
+| Backend | Supabase |
+| AI Engine | Google Gemini |
+| Current Release | v1.3.17 |
+| Current Build | 21 |
+
+---
+
+# 🧪 Quality Assurance
+
+The application development process includes:
+
+- TypeScript validation.
+- ESLint code quality checks.
+- Unit testing.
+- Backend function validation.
+- Android release build validation.
+- APK signature verification.
+- Device compatibility testing.
+
+Critical workflows should be validated on physical Android devices, particularly:
+
+- Camera and prescription scanning.
+- Microphone and speech recognition.
+- Text-to-speech playback.
+- SOS activation.
+- Background location tracking.
+- Background step tracking.
+- Medication notifications.
+- Health Connect integration.
+
+---
+
+# 🏆 Hackathon Project
+
+<div align="center">
+
+## KAIRŌS 2027
+
+### Sathyabama Institute of Science and Technology
+
+**Innovation · Technology · Intelligent Healthcare**
+
+MamoriRx AI is developed as a hackathon project for KAIRŌS 2027 at Sathyabama Institute of Science and Technology.
+
+The project brings together Artificial Intelligence, mobile technology, healthcare assistance, family connectivity, and personal safety to address real-world challenges through an integrated digital healthcare solution.
+
+</div>
+
+---
+
+# 👥 Meet the Team
+
+<div align="center">
+
+### The Team Behind MamoriRx AI
+
+Built through collaboration, creativity, and a shared vision of making healthcare smarter and more accessible.
+
+| Team Member | GitHub |
+|---|---|
+| **Vijayaragavaa V** | [@vijayaragavaav07-VLSI](https://github.com/vijayaragavaav07-VLSI) |
+| **Bhavya** | [@Bhavya21sree](https://github.com/Bhavya21sree) |
+| **Vaishnavi** | [@vaishnavialluru25](https://github.com/vaishnavialluru25) |
+
+</div>
+
+## Our Shared Vision
+
+To create an intelligent healthcare ecosystem that helps people understand medicines, manage health routines, stay connected with family, and access personal safety tools through technology.
+
+**Together, we are building MamoriRx AI — Smarter Healthcare, Safer Living.**
+
+---
+
+# 🔮 Future Enhancements
+
+Potential future development directions include:
+
+- Expanded multilingual healthcare conversations.
+- Improved AI-assisted prescription understanding.
+- More comprehensive medication adherence analytics.
+- Enhanced family healthcare collaboration.
+- Additional wearable and health-data integrations.
+- Improved accessibility and voice-first interactions.
+- More advanced personalized health insights.
+- Expanded healthcare interoperability.
+
+Future enhancements will be introduced with appropriate validation, security, and compatibility testing.
+
+---
+
+# 🎯 Project Impact
+
+| Real-World Challenge | MamoriRx AI Approach |
+|---|---|
+| Difficult-to-understand prescriptions | AI prescription interpretation |
+| Limited medicine awareness | AI Medicine Guide |
+| Language barriers | Multilingual Mamori Voice |
+| Missed medication schedules | Smart medication reminders |
+| Disconnected family healthcare | Mamori Family Connect |
+| Limited activity awareness | Health and step tracking |
+| Personal safety concerns | SOS emergency assistance |
+
+---
+
+# ⚠️ Medical Disclaimer
+
+MamoriRx AI is a healthcare assistance and informational application.
+
+AI-generated medicine explanations and prescription interpretations may contain errors or incomplete information.
+
+The application is not a replacement for qualified medical professionals, clinical diagnosis, prescriptions, or emergency medical services.
+
+Users should verify medication instructions with a qualified healthcare professional before making medical decisions.
+
+In an emergency, contact the appropriate local emergency services.
+
+---
+
+# 📄 License
+
+Choose and add an appropriate open-source or proprietary license before publicly distributing this project.
+
+---
+
+<div align="center">
+
+<img src="assets/mamorirx-app-icon.png" alt="MamoriRx AI" width="82"/>
+
+# MamoriRx AI
+
+### Smarter Medicine Understanding.
+### Connected Family Care.
+### Safer Everyday Living.
+
+**Developed for KAIRŌS 2027 · Sathyabama Institute of Science and Technology**
+
+*Built with Artificial Intelligence, Mobile Technology, and a Vision for Better Healthcare.*
+
+<br/>
+
+<a href="https://github.com/vijayaragavaav07-VLSI/MamoriRX_AI">
+<img src="https://img.shields.io/badge/Explore%20the%20Project-GitHub-181717?style=for-the-badge&logo=github&logoColor=white"/>
+</a>
+
+</div>
