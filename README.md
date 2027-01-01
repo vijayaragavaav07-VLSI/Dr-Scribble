@@ -68,22 +68,28 @@ Download the latest available release and explore the application directly on yo
 </div>
 
 ## Installation Guide
+### Step 1 — Check Google Play Protect
 
-### Step 1 — Download the APK
+1. Open the Google Play Store on your Android smartphone.
+2. Tap your Profile icon in the top-right corner.
+3. Select Play Protect.
+4. Tap the Settings (gear) icon in the top-right corner.
+5. Review the available Play Protect settings. disable the google play protect and do not proceed if Play Protect blocks the APK.
+### Step 2 — Download the APK
 
 1. Open the official GitHub Releases page.
 2. Select the latest available release.
 3. Scroll to the **Assets** section.
 4. Download the `.apk` file to your Android smartphone.
 
-### Step 2 — Install the Application
+### Step 3 — Install the Application
 
 1. Open the downloaded APK.
 2. If Android requests permission to install applications from that source, review the permission and allow it if you trust the APK.
 3. Tap **Install**.
 4. Wait for the installation to complete.
 
-### Step 3 — Launch MamoriRx AI
+### Step 4 — Launch MamoriRx AI
 
 1. Open MamoriRx AI from your application launcher.
 2. Register a new account or sign in.
