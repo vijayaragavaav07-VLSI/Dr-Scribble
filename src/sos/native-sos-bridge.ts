@@ -436,7 +436,7 @@ const UNSUPPORTED_VOICE_STATUS: NativeVoiceSosStatus = {
   paused: false,
   status: 'unavailable',
   lastErrorCode: 0,
-  phrase: 'CareShield SOS',
+  phrase: 'MamoriRx SOS',
   language: 'en-IN',
 };
 

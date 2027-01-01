@@ -29,7 +29,8 @@ const EMERGENCY_PHRASES = [
   'fell down',
   'emergency',
   'help me',
-  'careshield sos',
+  'mamorirx sos',
+  'mamori rx sos',
   // Tamil
   'உதவி தேவை',
   'நலமாக இல்லை',

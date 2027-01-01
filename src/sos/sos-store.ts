@@ -63,7 +63,7 @@ export const DEFAULT_SOS_SETTINGS: SOSSettings = {
   testModeEnabled: true,
   customAlertMessage: '',
   voiceSosEnabled: false,
-  voiceSosPhrase: 'CareShield SOS',
+  voiceSosPhrase: 'MamoriRx SOS',
   voiceSosLanguage: 'en-IN',
 };
 
@@ -114,16 +114,20 @@ export const SOSStore = {
       rawAsync[ASYNC_KEYS.SOS_HISTORY],
       []
     );
+    const mergedSettings: SOSSettings = {
+      ...DEFAULT_SOS_SETTINGS,
+      ...safeJsonParse<Partial<SOSSettings>>(
+        rawAsync[ASYNC_KEYS.SOS_SETTINGS],
+        {}
+      ),
+    };
+    if (mergedSettings.voiceSosPhrase?.trim().toLowerCase() === 'careshield sos') {
+      mergedSettings.voiceSosPhrase = 'MamoriRx SOS';
+    }
     return {
       secretConfig,
       emergencyProfile: emergencyProfile ?? {},
-      sosSettings: {
-        ...DEFAULT_SOS_SETTINGS,
-        ...safeJsonParse<Partial<SOSSettings>>(
-          rawAsync[ASYNC_KEYS.SOS_SETTINGS],
-          {}
-        ),
-      },
+      sosSettings: mergedSettings,
       contacts: Array.isArray(parsedContacts)
         ? parsedContacts.slice(0, MAX_TRUSTED_CONTACTS)
         : [],

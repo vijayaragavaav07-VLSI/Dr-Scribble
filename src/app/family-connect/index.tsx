@@ -189,6 +189,7 @@ export default function FamilyConnectScreen() {
   };
 
   const handleSendDraftRequest = async (draft: FamilyMemberDraft) => {
+    if (draft.status === 'sending') return;
     setMemberFeedback(null);
     if (!myProfile) {
       setMemberDrafts((prev) =>

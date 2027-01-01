@@ -26,7 +26,7 @@ import java.util.Locale
 class SOSVoiceService : Service() {
 
   companion object {
-    private const val TAG = "CareShieldVoiceSOS"
+    private const val TAG = "MamoriRxVoiceSOS"
     const val PREFS_NAME = "mediscan_native_voice_sos_prefs"
     const val KEY_VOICE_ENABLED = "voice_sos_enabled"
     const val KEY_VOICE_PHRASE = "voice_sos_phrase"
@@ -104,9 +104,10 @@ class SOSVoiceService : Service() {
       if (spoken.isEmpty() || target.isEmpty()) return false
 
       val candidates = mutableListOf(target)
-      if (target == "careshield sos") {
-        candidates.add("care shield sos")
-        candidates.add("careshield s o s")
+      if (target == "mamorirx sos") {
+        candidates.add("mamori rx sos")
+        candidates.add("mamorirx s o s")
+        candidates.add("mamori sos")
       }
       // Mamori Voice hands-free help phrases (English, Tamil, Telugu)
       candidates.addAll(
@@ -157,7 +158,7 @@ class SOSVoiceService : Service() {
 
   private val mainHandler = Handler(Looper.getMainLooper())
   private var speechRecognizer: SpeechRecognizer? = null
-  private var configuredPhrase: String = "CareShield SOS"
+  private var configuredPhrase: String = "MamoriRx SOS"
   private var configuredLanguage: String = "en-US"
   private var lastDetectionAtMs: Long = 0L
   private var stopping = false
@@ -217,13 +218,15 @@ class SOSVoiceService : Service() {
       else -> {
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val phrase = intent?.getStringExtra(EXTRA_PHRASE)
-          ?: prefs.getString(KEY_VOICE_PHRASE, "CareShield SOS")
-          ?: "CareShield SOS"
+          ?: prefs.getString(KEY_VOICE_PHRASE, "MamoriRx SOS")
+          ?: "MamoriRx SOS"
         val lang = intent?.getStringExtra(EXTRA_LANGUAGE)
           ?: prefs.getString(KEY_VOICE_LANGUAGE, "en-US")
           ?: "en-US"
 
-        configuredPhrase = phrase.trim().ifEmpty { "CareShield SOS" }
+        configuredPhrase = phrase.trim().ifEmpty { "MamoriRx SOS" }.let {
+          if (it.equals("CareShield SOS", ignoreCase = true)) "MamoriRx SOS" else it
+        }
         configuredLanguage = lang.trim().ifEmpty { "en-US" }
         saveConfigPrefs(configuredPhrase, configuredLanguage)
 

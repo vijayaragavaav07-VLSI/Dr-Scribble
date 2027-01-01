@@ -280,7 +280,7 @@ export default function HiddenSOSScreen() {
 
   // Voice SOS state
   const [voicePhraseDraft, setVoicePhraseDraft] = useState(
-    sosSettings.voiceSosPhrase || 'CareShield SOS'
+    sosSettings.voiceSosPhrase || 'MamoriRx SOS'
   );
   const [voiceLanguageModalOpen, setVoiceLanguageModalOpen] = useState(false);
   const [voiceLanguageSupported, setVoiceLanguageSupported] = useState<boolean | null>(null);
@@ -751,7 +751,7 @@ export default function HiddenSOSScreen() {
       return;
     }
 
-    const phrase = voicePhraseDraft.trim() || 'CareShield SOS';
+    const phrase = voicePhraseDraft.trim() || 'MamoriRx SOS';
     const lang = sosSettings.voiceSosLanguage || 'en-IN';
     const vst = await startNativeVoiceSosMonitoring(phrase, lang);
     setVoiceStatus(vst);
@@ -766,7 +766,7 @@ export default function HiddenSOSScreen() {
     nextPhrase: string,
     nextLang: string
   ) => {
-    const clean = nextPhrase.trim() || 'CareShield SOS';
+    const clean = nextPhrase.trim() || 'MamoriRx SOS';
     setVoicePhraseDraft(clean);
     setVoiceTestError(null);
     await updateSosSettings({
@@ -812,7 +812,7 @@ export default function HiddenSOSScreen() {
       return;
     }
 
-    const phrase = voicePhraseDraft.trim() || 'CareShield SOS';
+    const phrase = voicePhraseDraft.trim() || 'MamoriRx SOS';
     const lang = sosSettings.voiceSosLanguage || 'en-IN';
     setVoiceTestRunning(true);
     setVoiceTestStage('initializing');
@@ -844,7 +844,7 @@ export default function HiddenSOSScreen() {
 
   const handleFallbackToEnglishIndia = async () => {
     setVoiceTestError(null);
-    await handleSaveVoiceConfig(voicePhraseDraft || 'CareShield SOS', 'en-IN');
+    await handleSaveVoiceConfig(voicePhraseDraft || 'MamoriRx SOS', 'en-IN');
     Alert.alert(
       'Switched to English (India)',
       'Voice recognition language was switched to English (India) because the selected language pack was unavailable.'
@@ -2302,8 +2302,8 @@ export default function HiddenSOSScreen() {
                       </Text>
                       <Text style={[Typography.small, { color: SOSColors.textSecondary }]}>
                         {voiceTestMatchedPhrase
-                          ? `Matches your emergency phrase ("${voicePhraseDraft.trim() || 'CareShield SOS'}").`
-                          : `Heard clearly! Say "${voicePhraseDraft.trim() || 'CareShield SOS'}" to match your trigger phrase.`}
+                          ? `Matches your emergency phrase ("${voicePhraseDraft.trim() || 'MamoriRx SOS'}").`
+                          : `Heard clearly! Say "${voicePhraseDraft.trim() || 'MamoriRx SOS'}" to match your trigger phrase.`}
                       </Text>
                     </View>
                   )}

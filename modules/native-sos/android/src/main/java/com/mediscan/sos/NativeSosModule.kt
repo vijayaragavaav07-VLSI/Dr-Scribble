@@ -36,7 +36,7 @@ import javax.crypto.spec.PBEKeySpec
 
 class NativeSosModule : Module() {
 
-  private val voiceTag = "CareShieldVoiceSOS"
+  private val voiceTag = "MamoriRxVoiceSOS"
   private var pendingAudioPromise: Promise? = null
   private val pickAudioRequestCode = 4205
   private var testSpeechRecognizer: SpeechRecognizer? = null
@@ -81,7 +81,11 @@ class NativeSosModule : Module() {
       "paused" to SOSVoiceService.isPaused,
       "status" to status,
       "lastErrorCode" to lastErr,
-      "phrase" to (prefs.getString(SOSVoiceService.KEY_VOICE_PHRASE, "CareShield SOS") ?: "CareShield SOS"),
+      "phrase" to (
+        (prefs.getString(SOSVoiceService.KEY_VOICE_PHRASE, "MamoriRx SOS") ?: "MamoriRx SOS").let {
+          if (it.trim().equals("CareShield SOS", ignoreCase = true)) "MamoriRx SOS" else it
+        }
+      ),
       "language" to (prefs.getString(SOSVoiceService.KEY_VOICE_LANGUAGE, "en-IN") ?: "en-IN")
     )
   }
@@ -789,7 +793,7 @@ class NativeSosModule : Module() {
 
     AsyncFunction("startVoiceSosMonitoring") { phrase: String, language: String ->
       val context = getContext()
-      val cleanPhrase = phrase.trim().ifEmpty { "CareShield SOS" }
+      val cleanPhrase = phrase.trim().ifEmpty { "MamoriRx SOS" }
       val cleanLang = language.trim().ifEmpty { "en-US" }
       val hasPerm = ContextCompat.checkSelfPermission(
         context,
@@ -835,7 +839,7 @@ class NativeSosModule : Module() {
 
     AsyncFunction("updateVoiceSosConfig") { phrase: String, language: String ->
       val context = getContext()
-      val cleanPhrase = phrase.trim().ifEmpty { "CareShield SOS" }
+      val cleanPhrase = phrase.trim().ifEmpty { "MamoriRx SOS" }
       val cleanLang = language.trim().ifEmpty { "en-US" }
       context.getSharedPreferences(SOSVoiceService.PREFS_NAME, Context.MODE_PRIVATE)
         .edit()
@@ -882,7 +886,9 @@ class NativeSosModule : Module() {
       if (ts <= 0L) {
         null
       } else {
-        val phrase = prefs.getString(SOSVoiceService.KEY_PENDING_VOICE_PHRASE, "CareShield SOS") ?: "CareShield SOS"
+        val phrase = (prefs.getString(SOSVoiceService.KEY_PENDING_VOICE_PHRASE, "MamoriRx SOS") ?: "MamoriRx SOS").let {
+          if (it.trim().equals("CareShield SOS", ignoreCase = true)) "MamoriRx SOS" else it
+        }
         val transcript = prefs.getString(SOSVoiceService.KEY_PENDING_VOICE_TRANSCRIPT, "") ?: ""
         prefs.edit()
           .remove(SOSVoiceService.KEY_PENDING_VOICE_TS)
@@ -1021,7 +1027,7 @@ class NativeSosModule : Module() {
         return@AsyncFunction
       }
 
-      val cleanPhrase = phrase.trim().ifEmpty { "CareShield SOS" }
+      val cleanPhrase = phrase.trim().ifEmpty { "MamoriRx SOS" }
       val cleanLang = language.trim().ifEmpty { "en-IN" }
       val mainHandler = Handler(Looper.getMainLooper())
       val resolved = AtomicBoolean(false)

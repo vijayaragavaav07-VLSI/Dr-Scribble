@@ -8,16 +8,16 @@ import {
 
 test('normalizeSpeechText handles capitalization and punctuation', () => {
   assert.equal(
-    normalizeSpeechText('  CareShield, S.O.S!! '),
-    'careshield s o s'
+    normalizeSpeechText('  MamoriRx, S.O.S!! '),
+    'mamorirx s o s'
   );
 });
 
-test('matches default phrase CareShield SOS and speech-split variant Care Shield SOS', () => {
-  assert.equal(matchesEmergencyPhrase('CareShield SOS', 'CareShield SOS'), true);
-  assert.equal(matchesEmergencyPhrase('careshield sos!', 'CareShield SOS'), true);
-  assert.equal(matchesEmergencyPhrase('Care Shield SOS', 'CareShield SOS'), true);
-  assert.equal(matchesEmergencyPhrase('please CareShield SOS now', 'CareShield SOS'), true);
+test('matches default phrase MamoriRx SOS and speech-split variant Mamori Rx SOS', () => {
+  assert.equal(matchesEmergencyPhrase('MamoriRx SOS', 'MamoriRx SOS'), true);
+  assert.equal(matchesEmergencyPhrase('mamorirx sos!', 'MamoriRx SOS'), true);
+  assert.equal(matchesEmergencyPhrase('Mamori Rx SOS', 'MamoriRx SOS'), true);
+  assert.equal(matchesEmergencyPhrase('please MamoriRx SOS now', 'MamoriRx SOS'), true);
 });
 
 test('rejects unrelated conversations and partial-word substrings', () => {
@@ -36,7 +36,7 @@ test('rejects unrelated conversations and partial-word substrings', () => {
     false
   );
   assert.equal(matchesEmergencyPhrase('emergencies', 'Emergency'), false);
-  assert.equal(matchesEmergencyPhrase('hello how are you', 'CareShield SOS'), false);
+  assert.equal(matchesEmergencyPhrase('hello how are you', 'MamoriRx SOS'), false);
 });
 
 test('matches single-word phrase Emergency only on concise direct utterances', () => {

@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import { getSupabaseClient } from '@/backend/supabase-client';
 import { getPublicSupabaseConfig } from '@/backend/supabase-config';
+import { formatFamilyConnectError } from '@/family-connect/family-connect-errors';
 import type { SupportedLanguage } from '@/types';
 import { NativeSos } from '../../modules/native-sos';
 
@@ -227,12 +228,13 @@ export async function registerMamoriProfile(params: {
     if (msg.toLowerCase().includes('duplicate key') || msg.includes('23505')) {
       throw new Error('This username is already taken. Please choose another.');
     }
-    if (msg.toLowerCase().includes('permission denied') || error.code === '42501') {
-      throw new Error(
-        `Profile permission denied (${error.code ?? '42501'} via RPC). Please apply 20261231_mamori_family_connect_service_role_grants.sql in Supabase.`
-      );
-    }
-    throw new Error(msg);
+    throw new Error(
+      formatFamilyConnectError(
+        msg,
+        error.code ?? null,
+        'Unable to save your Family Connect profile. Please try again.'
+      )
+    );
   }
   return data as MamoriAccountProfile;
 }
@@ -262,7 +264,13 @@ export async function sendFamilyLinkRequest(params: {
     };
   }
   if (!edge.notDeployed && edge.error) {
-    throw new Error(edge.error);
+    throw new Error(
+      formatFamilyConnectError(
+        edge.error,
+        edge.pgCode ?? null,
+        'Unable to send link request. Please try again.'
+      )
+    );
   }
 
   const { data, error } = await supabase!.rpc('request_family_link', {
@@ -270,7 +278,19 @@ export async function sendFamilyLinkRequest(params: {
     p_email: email,
   });
   if (error) {
-    throw new Error(error.message);
+    logSafeDbDiagnostic({
+      action: 'lookup_and_request',
+      source: 'rpc',
+      operation: 'rpc.request_family_link',
+      pgCode: error.code ?? null,
+    });
+    throw new Error(
+      formatFamilyConnectError(
+        error.message,
+        error.code ?? null,
+        'Unable to send link request. Please try again.'
+      )
+    );
   }
   return data as { link: FamilyConnectLink; target: MamoriAccountProfile };
 }
@@ -291,7 +311,13 @@ export async function respondToFamilyLink(
     return edge.data.link as FamilyConnectLink;
   }
   if (!edge.notDeployed && edge.error) {
-    throw new Error(edge.error);
+    throw new Error(
+      formatFamilyConnectError(
+        edge.error,
+        edge.pgCode ?? null,
+        'Unable to update family link status. Please try again.'
+      )
+    );
   }
 
   const { data, error } = await supabase!
@@ -305,7 +331,19 @@ export async function respondToFamilyLink(
     .select('*')
     .single();
   if (error) {
-    throw new Error(error.message);
+    logSafeDbDiagnostic({
+      action: 'respond_link',
+      source: 'direct_table',
+      operation: 'family_connect_links.update',
+      pgCode: error.code ?? null,
+    });
+    throw new Error(
+      formatFamilyConnectError(
+        error.message,
+        error.code ?? null,
+        'Unable to update family link status. Please try again.'
+      )
+    );
   }
   return data as FamilyConnectLink;
 }
