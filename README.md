@@ -689,8 +689,8 @@ cd ..
 | Native Language | Kotlin |
 | Backend | Supabase |
 | AI Engine | Google Gemini |
-| Current Release | v1.3.17 |
-| Current Build | 21 |
+| Current Release | v1.3.18 |
+| Current Build | 22 |
 
 ---
 
@@ -750,6 +750,9 @@ Built through collaboration, creativity, and a shared vision of making healthcar
 | **Vijayaragavaa V** | [@vijayaragavaav07-VLSI](https://github.com/vijayaragavaav07-VLSI) |
 | **Bhavya** | [@Bhavya21sree](https://github.com/Bhavya21sree) |
 | **Vaishnavi** | [@vaishnavialluru25](https://github.com/vaishnavialluru25) |
+| **Akshay Krishna** | [@25ev008-blip](https://github.com/25ev008-blip) |
+| **NagaSashidar** | [@25ev023-ai](https://github.com/25ev023-ai) |
+
 
 </div>
 
